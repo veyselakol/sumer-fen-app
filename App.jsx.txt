@@ -1,0 +1,1280 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Clock, Calendar, Users, ChevronRight, School, BookOpen, AlertCircle, ChevronLeft, Timer, Coffee, Home, UserCheck, ArrowLeft, GraduationCap, LogIn, LogOut, Medal, Briefcase, Award, Monitor, Maximize, Bell, Quote, Sparkles, X, Shield, MapPin, Utensils, Sunrise, Sun, Moon, Cookie, Soup, Wheat, Flame, CalendarX, Carrot, ScrollText, History, Star } from 'lucide-react';
+
+// --- SABİT VERİLER VE TANIMLAMALAR ---
+
+const TEACHER_MAPPING = {
+  "M.ÇĞL": "Murat ÇAĞLITALASLIGİL",
+  "B.ŞRG": "Betül ŞURGUN",
+  "B.TRK": "Bülent TÜRK",
+  "Z.KZL": "Zülal KIZILYAZI",
+  "B.YCR": "Berna YÜCEER",
+  "E.SOY": "Emel SOYLU",
+  "A.YZK": "Ayşegül YÜZÜK",
+  "İ.KRT": "İsmail KARATAŞ",
+  "A.BDK": "Ali BUDAK",
+  "A.ŞHN": "Atila ŞAHAN",
+  "O.DĞN": "Orhan DOĞAN",
+  "M.ARS": "Murat ARSLAN",
+  "Ü.TPR": "Ünsal TOPRAK",
+  "F.KRD": "Fatih KARADUMAN",
+  "S.ERT": "Serhan ERTAŞ",
+  "S.DMR": "Serap DEMİR",
+  "V.ORH": "Vedat ORHAN",
+  "P.SNM": "Pınar SÖNMEZDAĞ",
+  "V.AKL": "Veysel AKOL",
+  "F.KLT": "Fatih KÜLTUKTÜRKAN",
+  "B.TŞP": "Barış TAŞPINAR",
+  "Y.KLÇ": "Yüksel KILIÇ",
+  "Z.UZN": "Zekiye UZANDAÇ",
+  "B.ÖZD": "Bilge ÖZDEMİR",
+  "T.ÖZS": "Tuba ÖZSOY",
+  "A.TNR": "Ayşe TANRIVERDİ",
+  "A.DĞN": "Ali DOĞAN",
+  "M.KYG": "Meral KAYGISIZ",
+  "A.ÇLK": "Altan ÇELİK",
+  "A.KLŞ": "Abdullah KELEŞ",
+  "Z.DLK": "Zehra DİLEK",
+  "Y.ÖZK": "Yusuf ÖZKARA",
+  "N.KRK": "Neriman KARAKÖSE",
+  "M.ÖZK": "Mehmet ÖZOKUTAN"
+};
+
+const TEACHER_DETAILS = {
+  "Yusuf ÖZKARA": { branch: "Yönetim", role: "Okul Müdürü", isHead: false },
+  "Neriman KARAKÖSE": { branch: "Yönetim", role: "Müdür Başyardımcısı", isHead: false },
+  "Ali DOĞAN": { branch: "Yönetim", role: "Müdür Yardımcısı", isHead: false },
+  "Ayşe TANRIVERDİ": { branch: "Yönetim", role: "Müdür Yardımcısı", isHead: false },
+  "Mehmet ÖZOKUTAN": { branch: "Tarih", isHead: true }, 
+  "Murat ARSLAN": { branch: "Matematik", isHead: true },
+  "Murat ÇAĞLITALASLIGİL": { branch: "Matematik", isHead: false },
+  "Fatih KARADUMAN": { branch: "Matematik", isHead: false },
+  "Serhan ERTAŞ": { branch: "Matematik", isHead: false },
+  "Atila ŞAHAN": { branch: "Matematik", isHead: false },
+  "Ünsal TOPRAK": { branch: "Fizik", isHead: true },
+  "Orhan DOĞAN": { branch: "Fizik", isHead: false },
+  "İsmail KARATAŞ": { branch: "Kimya", isHead: true },
+  "Ali BUDAK": { branch: "Kimya", isHead: false },
+  "Serap DEMİR": { branch: "Kimya", isHead: false },
+  "Zekiye UZANDAÇ": { branch: "Biyoloji", isHead: true },
+  "Altan ÇELİK": { branch: "Biyoloji", isHead: false },
+  "Bülent TÜRK": { branch: "Türk Dili ve Edebiyatı", isHead: true },
+  "Betül ŞURGUN": { branch: "Türk Dili ve Edebiyatı", isHead: false },
+  "Abdullah KELEŞ": { branch: "Türk Dili ve Edebiyatı", isHead: false },
+  "Zehra DİLEK": { branch: "Türk Dili ve Edebiyatı", isHead: false },
+  "Emel SOYLU": { branch: "Tarih", isHead: false },
+  "Vedat ORHAN": { branch: "Coğrafya", isHead: true },
+  "Tuba ÖZSOY": { branch: "İngilizce", isHead: true },
+  "Yüksel KILIÇ": { branch: "İngilizce", isHead: false },
+  "Ayşegül YÜZÜK": { branch: "İngilizce", isHead: false },
+  "Zülal KIZILYAZI": { branch: "Almanca", isHead: true },
+  "Meral KAYGISIZ": { branch: "Din Kültürü ve Ahlak Bilgisi", isHead: true },
+  "Veysel AKOL": { branch: "Din Kültürü ve Ahlak Bilgisi", isHead: false },
+  "Fatih KÜLTUKTÜRKAN": { branch: "Bilişim Teknolojileri", isHead: true },
+  "Berna YÜCEER": { branch: "Felsefe", isHead: true },
+  "Barış TAŞPINAR": { branch: "Beden Eğitimi", isHead: false },
+  "Bilge ÖZDEMİR": { branch: "Beden Eğitimi", isHead: false },
+  "Pınar SÖNMEZDAĞ": { branch: "Müzik", isHead: false },
+};
+
+// Branş Renk Tanımları
+const BRANCH_COLORS = {
+    "Din Kültürü ve Ahlak Bilgisi": "bg-green-50 border-green-200 text-green-800 icon-green-600",
+    "Matematik": "bg-blue-50 border-blue-200 text-blue-800 icon-blue-600",
+    "Türk Dili ve Edebiyatı": "bg-red-50 border-red-200 text-red-800 icon-red-600",
+    "Fizik": "bg-indigo-50 border-indigo-200 text-indigo-800 icon-indigo-600",
+    "Kimya": "bg-pink-50 border-pink-200 text-pink-800 icon-pink-600",
+    "Biyoloji": "bg-teal-50 border-teal-200 text-teal-800 icon-teal-600",
+    "Tarih": "bg-amber-50 border-amber-200 text-amber-800 icon-amber-600",
+    "Coğrafya": "bg-emerald-50 border-emerald-200 text-emerald-800 icon-emerald-600",
+    "İngilizce": "bg-sky-50 border-sky-200 text-sky-800 icon-sky-600",
+    "Almanca": "bg-violet-50 border-violet-200 text-violet-800 icon-violet-600",
+    "Felsefe": "bg-rose-50 border-rose-200 text-rose-800 icon-rose-600",
+    "Beden Eğitimi": "bg-orange-50 border-orange-200 text-orange-800 icon-orange-600",
+    "Müzik": "bg-fuchsia-50 border-fuchsia-200 text-fuchsia-800 icon-fuchsia-600",
+    "Bilişim Teknolojileri": "bg-slate-100 border-slate-200 text-slate-800 icon-slate-600",
+    "Yönetim": "bg-gray-100 border-gray-200 text-gray-800 icon-gray-600",
+};
+
+// NÖBET ÇİZELGESİ
+const DUTY_SCHEDULE = {
+    "Pazartesi": [
+        { name: "Ünsal TOPRAK", place: "9. Sınıf Katı" },
+        { name: "Orhan DOĞAN", place: "10. Sınıf Katı" },
+        { name: "Serap DEMİR", place: "11. Sınıf Katı" },
+        { name: "Zülal KIZILYAZI", place: "12. Sınıf Katı" },
+        { name: "Barış TAŞPINAR", place: "Spor Salonu, Yurt Bölümü" },
+        { name: "Vedat ORHAN", place: "Kantin Ön Bahçe" },
+        { name: "Ali DOĞAN", place: "Müdür Yardımcısı" }
+    ],
+    "Salı": [
+        { name: "Betül ŞURGUN", place: "9. Sınıf Katı" },
+        { name: "İsmail KARATAŞ", place: "10. Sınıf Katı" },
+        { name: "Abdullah KELEŞ", place: "11. Sınıf Katı" },
+        { name: "Murat ARSLAN", place: "12. Sınıf Katı" },
+        { name: "Fatih KARADUMAN", place: "Spor Salonu, Yurt Bölümü" },
+        { name: "Yüksel KILIÇ", place: "Kantin Ön Bahçe" },
+        { name: "Ayşe TANRIVERDİ", place: "Müdür Yardımcısı" }
+    ],
+    "Çarşamba": [
+        { name: "Bülent TÜRK", place: "9. Sınıf Katı" },
+        { name: "Altan ÇELİK", place: "10. Sınıf Katı" },
+        { name: "Tuba ÖZSOY", place: "11. Sınıf Katı" },
+        { name: "Emel SOYLU", place: "12. Sınıf Katı" },
+        { name: "Ayşegül YÜZÜK", place: "Spor Salonu, Yurt Bölümü" },
+        { name: "Atila ŞAHAN", place: "Kantin Ön Bahçe" },
+        { name: "Ali DOĞAN", place: "Müdür Yardımcısı" }
+    ],
+    "Perşembe": [
+        { name: "Veysel AKOL", place: "9. Sınıf Katı" },
+        { name: "Meral KAYGISIZ", place: "10. Sınıf Katı" },
+        { name: "Mehmet ÖZOKUTAN", place: "11. Sınıf Katı" },
+        { name: "Serhan ERTAŞ", place: "12. Sınıf Katı" },
+        { name: "Zekiye UZANDAÇ", place: "Spor Salonu, Yurt Bölümü" },
+        { name: "Murat ÇAĞLITALASLIGİL", place: "Kantin Ön Bahçe" },
+        { name: "Ali DOĞAN", place: "Müdür Yardımcısı" }
+    ],
+    "Cuma": [
+        { name: "Berna YÜCEER", place: "9. Sınıf Katı" },
+        { name: "Pınar SÖNMEZDAĞ", place: "10. Sınıf Katı" },
+        { name: "Zehra DİLEK", place: "11. Sınıf Katı" },
+        { name: "Ali BUDAK", place: "12. Sınıf Katı" },
+        { name: "Bilge ÖZDEMİR", place: "Spor Salonu, Yurt Bölümü" },
+        { name: "Bilge ÖZDEMİR", place: "Kantin Ön Bahçe" },
+        { name: "Ayşe TANRIVERDİ", place: "Müdür Yardımcısı" }
+    ]
+};
+
+// YEMEK MENÜSÜ
+const MENU_DATA = {
+    "2026-01-01": { 
+        lunch: { i1: "Mercimek Çorbası", i2: "Köfte Patates", i3: "Şehriyeli Pirinç Pilavı", i4: "Ayran", cal: 950 },
+        breakfast: "Simit, Haşlanmış Yumurta, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Mercimek Çorbası", i2: "Tavuk Kanat", i3: "Şehriyeli Pirinç Pilavı", i4: "Yoğurt", cal: 880 },
+        snack: "Muz, Süt"
+    },
+    "2026-01-02": { 
+        lunch: { i1: "Etli Yüksük Yemeği", i2: "Şehriyeli Pirinç Pilavı", i3: "Mevsim Salata", i4: "Yoğurt", cal: 880 },
+        breakfast: "Menemen, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Tarhana Çorbası", i2: "Hamburger (Elma Dilim)", i3: "Marul-Turşu", i4: "Ayran", cal: 980 },
+        snack: "Kuruyemiş, Mandalina"
+    },
+    "2026-01-03": { 
+        lunch: { i1: "-", i2: "Saç Kavurma", i3: "Şehriyeli Bulgur Pilavı", i4: "Ayran", cal: 920 },
+        breakfast: "Patatesli Yumurta, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "-", i2: "Saç Kavurma", i3: "Şehriyeli Bulgur Pilavı", i4: "Salata/Yoğurt", cal: 900 },
+        snack: "Muz, Süt"
+    },
+    "2026-01-04": { 
+        lunch: { i1: "-", i2: "Sebzeli Köfte", i3: "Şehriyeli Pirinç Pilavı", i4: "Ayran", cal: 850 },
+        breakfast: "Peynir Tabağı, Söğüş, Zeytin, Bal-Tereyağ",
+        dinner: { i1: "Domates Çorbası", i2: "Sebzeli Köfte", i3: "Şehriyeli Pirinç Pilavı", i4: "Yoğurt", cal: 820 },
+        snack: "Kuruyemiş, Elma"
+    },
+    "2026-01-05": { 
+        lunch: { i1: "Salçalı Mercimek Çorbası", i2: "Kıymalı Pide", i3: "Yeşillik", i4: "Ayran", cal: 900 },
+        breakfast: "Omlet, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Salçalı Mercimek Çorbası", i2: "Fırında Sebzeli Tavuk", i3: "Nohutlu Pilav", i4: "Yoğurt", cal: 890 },
+        snack: "Katmer Poğaça, Süt"
+    },
+    "2026-01-06": { 
+        lunch: { i1: "Tarhana Çorbası", i2: "Ankara Tava", i3: "Ezme Salata", i4: "Sütlaç", cal: 940 },
+        breakfast: "Simit, Haşlanmış Yumurta, Peynir Tabağı",
+        dinner: { i1: "Tarhana Çorbası", i2: "Kıymalı Makarna", i3: "Karnabahar Kızartma", i4: "Yoğurt", cal: 850 },
+        snack: "Cevizli Kek, Çay"
+    },
+    "2026-01-07": { 
+        lunch: { i1: "Ezogelin Çorba", i2: "Biber Dolma", i3: "Mevsim Salata", i4: "Yoğurt", cal: 780 },
+        breakfast: "Patates Kavurma, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Ezogelin Çorba", i2: "Belen Tava", i3: "Şehriyeli Pirinç Pilavı", i4: "Etimek Tatlısı", cal: 950 },
+        snack: "Kısır, Ayran"
+    },
+    "2026-01-08": { 
+        lunch: { i1: "Toyga Çorba", i2: "Garnitürlü Tavuk Sarma", i3: "Salçalı Makarna", i4: "Mandalina", cal: 860 },
+        breakfast: "Peynir Tabağı, Zeytin, Söğüş, Bal-Tereyağ",
+        dinner: { i1: "Mercimek Çorbası", i2: "Mantı", i3: "Salata", i4: "Yoğurt", cal: 910 },
+        snack: "İki Renkli Kek, Süt"
+    },
+    "2026-01-09": { 
+        lunch: { i1: "Etli Kuru Fasülye", i2: "Şehriyeli Pirinç Pilavı", i3: "Turşu", i4: "Cacık", cal: 890 },
+        breakfast: "Menemen, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Tel Şehriye Çorbası", i2: "Tepsi Kebabı", i3: "Şehriyeli Pirinç Pilavı", i4: "Yoğurt", cal: 920 },
+        snack: "Muz, Süt"
+    },
+    "2026-01-10": { 
+        lunch: { i1: "-", i2: "Sebzeli Kebap", i3: "Şehriyeli Pirinç Pilavı", i4: "Ayran", cal: 910 },
+        breakfast: "Simit, Fırında Patates, Peynir Tabağı",
+        dinner: { i1: "-", i2: "Sebzeli Kebap", i3: "Şehriyeli Pirinç Pilavı", i4: "Salata/Yoğurt", cal: 910 },
+        snack: "Kuruyemiş, Süt"
+    },
+    "2026-01-11": { 
+        lunch: { i1: "-", i2: "Fırın Ağzı", i3: "Meyhane Pilavı", i4: "Ayran", cal: 930 },
+        breakfast: "Sucuklu Yumurta, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Yayla Çorbası", i2: "Fırın Ağzı", i3: "Meyhane Pilavı", i4: "Turşu", cal: 950 },
+        snack: "Mandalina, Süt"
+    },
+    "2026-01-12": { 
+        lunch: { i1: "Çeşmi Nigar Çorba", i2: "Peynirli Tepsi Böreği", i3: "İrmik Tatlısı", i4: "Ayran", cal: 900 },
+        breakfast: "Menemen, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Çeşmi Nigar Çorba", i2: "Tavuk Sarma", i3: "Salçalı Makarna", i4: "Yoğurt", cal: 880 },
+        snack: "Peynirli Poğaça, Süt"
+    },
+    "2026-01-13": { 
+        lunch: { i1: "Tarhana Çorbası", i2: "Tas Kebabı", i3: "Garnitürlü Pirinç Pilavı", i4: "Yoğurt", cal: 920 },
+        breakfast: "Simit, Haşlanmış Yumurta, Peynir Tabağı",
+        dinner: { i1: "Tarhana Çorbası", i2: "Mantı", i3: "Salata", i4: "Yoğurt", cal: 900 },
+        snack: "Kakaolu Fındıklı Kek, Süt"
+    },
+    "2026-01-14": { 
+        lunch: { i1: "Toyga Çorba", i2: "Sebzeli Köfte", i3: "Şehriyeli Pirinç Pilavı", i4: "Muz", cal: 840 },
+        breakfast: "Patatesli Yumurta, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Toyga Çorba", i2: "Et Sote", i3: "Şehriyeli Pirinç Pilavı", i4: "Puding", cal: 930 },
+        snack: "Anne Keki, Çay"
+    },
+    "2026-01-15": { 
+        lunch: { i1: "Domates Çorbası", i2: "Fırında Sebzeli Tavuk", i3: "Salçalı Makarna", i4: "Ayran", cal: 870 },
+        breakfast: "Peynirli Omlet, Peynir Tabağı, Bal-Tereyağ",
+        dinner: { i1: "Domates Çorbası", i2: "Karnıyarık", i3: "Şehriyeli Pirinç Pilavı", i4: "Ayran", cal: 900 },
+        snack: "Peynirli Börek, Süt"
+    },
+    "2026-01-16": { 
+        lunch: { i1: "Mercimek Çorbası", i2: "Kıymalı Pide", i3: "Yeşillik", i4: "Ayran", cal: 900 },
+        breakfast: "Sütlü Yumurta, Peynir Tabağı, Bal-Tereyağ",
+        dinner: null, 
+        snack: null
+    },
+};
+
+const LESSON_MAPPING = {
+  "MATE": "Matematik",
+  "COĞRF": "Coğrafya",
+  "COGRF": "Coğrafya",
+  "TDE": "Türk Dili ve Edebiyatı",
+  "BTYAZ": "Bilişim Teknolojileri ve Yazılım",
+  "MUZ": "Müzik",
+  "MÜZ": "Müzik",
+  "SİYD3": "Seçmeli İngilizce",
+  "YBDİL": "İngilizce",
+  "KMYA": "Kimya",
+  "KİMY": "Kimya",
+  "KIMY": "Kimya",
+  "DİN": "Din Kültürü ve Ahlak Bilgisi",
+  "DIN": "Din Kültürü ve Ahlak Bilgisi",
+  "TARH": "Tarih",
+  "FİZK": "Fizik",
+  "FIZK": "Fizik",
+  "FİZİK": "Fizik",
+  "BEDEN": "Beden Eğitimi",
+  "SEÇADM": "Seçmeli Adabı Muaşeret",
+  "BİYLJ": "Biyoloji",
+  "BİYOLJ": "Biyoloji",
+  "REH": "Rehberlik",
+  "PEYH": "Seçmeli Peygamberimizin Hayatı",
+  "SAĞLIK": "Sağlık Bilgisi ve Trafik Kültürü",
+  "SPREGT": "Spor Eğitimi",
+  "SPREĞT": "Spor Eğitimi",
+  "FELSFE": "Felsefe",
+  "STDB": "Seçmeli Temel Dini Bilgiler",
+  "SEÇPTU": "Seçmeli Proje Tasarım Uygulamaları",
+  "SFBUFZ": "Seçmeli Fen Bilimleri Uygulamaları (Fizik)",
+  "TRKMT": "Seçmeli Türk Kültür ve Medeniyet Tarihi",
+  "MAT": "Matematik",
+  "SFBUKM": "Seçmeli Fen Bilimleri Uygulamaları (Kimya)",
+  "TSHA": "Seçmeli Türk Sosyal Hayatında Aile",
+  "TÜRKDT": "Seçmeli Türk Düşünce Tarihi",
+  "ITA": "TC İnkılap Tarihi ve Atatürkçülük",
+  "İTA": "TC İnkılap Tarihi ve Atatürkçülük",
+  "SHTDEM": "Seçmeli Matematik Tarihi ve Uyg.",
+  "SHTDEK": "Seçmeli Türk Edebiyatı",
+  "SHTDEF": "Seçmeli Fen Bilimleri Uygulamaları (Fizik)"
+};
+
+const TIMINGS = {
+  normal: [
+    { id: 1, start: "08:20", end: "09:00" },
+    { id: 2, start: "09:10", end: "09:50" },
+    { id: 3, start: "10:00", end: "10:40" },
+    { id: 4, start: "10:50", end: "11:30" },
+    { id: 5, start: "11:40", end: "12:20" },
+    { id: 6, start: "13:05", end: "13:45" },
+    { id: 7, start: "13:55", end: "14:35" },
+    { id: 8, start: "14:45", end: "15:25" },
+  ],
+  friday: [
+    { id: 1, start: "08:20", end: "09:00" },
+    { id: 2, start: "09:10", end: "09:50" },
+    { id: 3, start: "10:00", end: "10:40" },
+    { id: 4, start: "10:50", end: "11:30" },
+    { id: 5, start: "11:40", end: "12:20" },
+    { id: 6, start: "13:15", end: "13:55" },
+    { id: 7, start: "14:05", end: "14:45" },
+    { id: 8, start: "14:55", end: "15:35" },
+  ]
+};
+
+const SCHEDULE_DATA = {
+  "9-A": { teacher: "Betül ŞURGUN", schedule: { "Pazartesi": ["MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "COĞRF (V.ORH)", "COĞRF (V.ORH)", "TDE (B.ŞRG)", "BTYAZ (F.KLT)", "MUZ (P.SNM)", "SİYD3 (Z.KZL)"], "Salı": ["YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "KMYA (İ.KRT)", "KMYA (İ.KRT)", "TDE (B.ŞRG)", "TDE (B.ŞRG)", "DİN (V.AKL)", "DİN (V.AKL)"], "Çarşamba": ["BTYAZ (F.KLT)", "TARH (M.ÖZK)", "FİZK (O.DĞN)", "FİZK (O.DĞN)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "SİYD3 (Z.KZL)", "SİYD3 (Z.KZL)"], "Perşembe": ["MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "BEDEN (B.TŞP)", "BEDEN (B.TŞP)", "SEÇADM (A.TNR)", "TARH (M.ÖZK)", "TDE (B.ŞRG)", "TDE (B.ŞRG)"], "Cuma": ["BİYLJ (Z.UZN)", "BİYLJ (Z.UZN)", "YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "REH (B.ŞRG)", "PEYH (V.AKL)", "MÜZ (P.SNM)", "SAĞLIK (N.KRK)"] } },
+  "9-B": { teacher: "Bülent TÜRK", schedule: { "Pazartesi": ["MATE (M.ARS)", "MATE (M.ARS)", "KMYA (A.BDK)", "KMYA (A.BDK)", "SİYD3 (Z.KZL)", "TARH (M.ÖZK)", "TDE (B.TRK)", "TDE (B.TRK)"], "Salı": ["MATE (M.ARS)", "MATE (M.ARS)", "BİYLJ (Z.UZN)", "BİYLJ (Z.UZN)", "COĞRF (V.ORH)", "COĞRF (V.ORH)", "SEÇADM (A.TNR)", "REH (B.TRK)"], "Çarşamba": ["TDE (B.TRK)", "TDE (B.TRK)", "BTYAZ (F.KLT)", "MÜZ (P.SNM)", "FİZK (O.DĞN)", "FİZK (O.DĞN)", "DİN (V.AKL)", "DİN (V.AKL)"], "Perşembe": ["TARH (M.ÖZK)", "TDE (B.TRK)", "MATE (M.ARS)", "MATE (M.ARS)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "SAĞLIK (N.KRK)", "PEYH (V.AKL)"], "Cuma": ["BEDEN (B.ÖZD)", "BEDEN (B.ÖZD)", "MÜZ (P.SNM)", "BTYAZ (F.KLT)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "SİYD3 (Z.KZL)", "SİYD3 (Z.KZL)"] } },
+  "9-C": { teacher: "Murat ÇAĞLITALASLIGİL", schedule: { "Pazartesi": ["COĞRF (V.ORH)", "COĞRF (V.ORH)", "MÜZ (P.SNM)", "TARH (M.ÖZK)", "REH (M.ÇĞL)", "SİYD3 (Z.KZL)", "SİYD3 (Z.KZL)", "SAĞLIK (B.TŞP)"], "Salı": ["DİN (V.AKL)", "DİN (V.AKL)", "TDE (B.TRK)", "TDE (B.TRK)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "BTYAZ (F.KLT)", "SEÇADM (A.DĞN)"], "Çarşamba": ["MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "TDE (B.TRK)", "BTYAZ (F.KLT)", "MÜZ (P.SNM)", "PEYH (V.AKL)", "YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)"], "Perşembe": ["KMYA (İ.KRT)", "KMYA (İ.KRT)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "TDE (B.TRK)", "TDE (B.TRK)", "TARH (M.ÖZK)", "SİYD3 (Z.KZL)"], "Cuma": ["YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "BİYLJ (Z.UZN)", "BİYLJ (Z.UZN)", "FIZK (O.DĞN)", "FIZK (O.DĞN)", "BEDEN (B.ÖZD)", "BEDEN (B.ÖZD)"] } },
+  "9-D": { teacher: "Zülal KIZILYAZI", schedule: { "Pazartesi": ["SİYD3 (Z.KZL)", "SİYD3 (Z.KZL)", "TDE (B.ŞRG)", "TDE (B.ŞRG)", "MATE (M.ARS)", "MATE (M.ARS)", "TARH (M.ÖZK)", "MÜZ (P.SNM)"], "Salı": ["TDE (B.ŞRG)", "TARH (M.ÖZK)", "MATE (M.ARS)", "MATE (M.ARS)", "PEYH (V.AKL)", "BTYAZ (F.KLT)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)"], "Çarşamba": ["COĞRF (V.ORH)", "COĞRF (V.ORH)", "MÜZ (P.SNM)", "BEDEN (B.ÖZD)", "BEDEN (B.ÖZD)", "SİYD3 (Z.KZL)", "BTYAZ (F.KLT)", "SEÇADM (A.DĞN)"], "Perşembe": ["MATE (M.ARS)", "MATE (M.ARS)", "BİYLJ (Z.UZN)", "BİYLJ (Z.UZN)", "TDE (B.ŞRG)", "TDE (B.ŞRG)", "REH (Z.KZL)", "SAĞLIK (B.ÖZD)"], "Cuma": ["FIZK (O.DĞN)", "FIZK (O.DĞN)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "KMYA (İ.KRT)", "KMYA (İ.KRT)", "DİN (V.AKL)", "DİN (V.AKL)"] } },
+  "10-A": { teacher: "Berna İNİK", schedule: { "Pazartesi": ["KMYA (İ.KRT)", "KMYA (İ.KRT)", "MATE (F.KRD)", "MATE (F.KRD)", "SPREGT (B.TŞP)", "TDE (B.TRK)", "COĞRF (V.ORH)", "COĞRF (V.ORH)"], "Salı": ["MATE (F.KRD)", "MATE (F.KRD)", "DİN (V.AKL)", "DİN (V.AKL)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "REH (B.YCR)", "BTYAZ (F.KLT)"], "Çarşamba": ["FİZK (Ü.TPR)", "FİZK (Ü.TPR)", "BİYLJ (A.ÇLK)", "BİYLJ (A.ÇLK)", "FELSFE (B.YCR)", "STDB (M.KYG)", "TDE (B.TRK)", "TDE (B.TRK)"], "Perşembe": ["MATE (F.KRD)", "MATE (F.KRD)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "BEDEN (B.ÖZD)", "BEDEN (B.ÖZD)", "TDE (B.TRK)", "TDE (B.TRK)"], "Cuma": ["SEÇPTU (İ.KRT)", "SEÇPTU (İ.KRT)", "TARH (E.SOY)", "TARH (E.SOY)", "MÜZ (P.SNM)", "MÜZ (P.SNM)", "BTYAZ (F.KLT)", "FELSFE (B.YCR)"] } },
+  "10-B": { teacher: "Emel SOYLU", schedule: { "Pazartesi": ["YBDİL (A.YZK)", "YBDİL (A.YZK)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "TARH (E.SOY)", "TARH (E.SOY)", "TDE (B.ŞRG)", "BTYAZ (F.KLT)"], "Salı": ["BEDEN (B.TŞP)", "BEDEN (B.TŞP)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "KMYA (İ.KRT)", "KMYA (İ.KRT)", "TDE (B.ŞRG)", "TDE (B.ŞRG)"], "Çarşamba": ["BİYLJ (A.ÇLK)", "BİYLJ (A.ÇLK)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "TDE (B.ŞRG)", "TDE (B.ŞRG)", "REH (E.SOY)", "BTYAZ (F.KLT)"], "Perşembe": ["SPREĞT (B.TŞP)", "COĞRF (V.ORH)", "COĞRF (V.ORH)", "FELSFE (B.YCR)", "DİN (V.AKL)", "DİN (V.AKL)", "MÜZ (P.SNM)", "MÜZ (P.SNM)"], "Cuma": ["YBDİL (A.YZK)", "YBDİL (A.YZK)", "FIZK (Ü.TPR)", "FIZK (Ü.TPR)", "FELSFE (B.YCR)", "STDB (M.KYG)", "SEÇPTU (İ.KRT)", "SEÇPTU (İ.KRT)"] } },
+  "10-C": { teacher: "Ayşegül YÜZÜK", schedule: { "Pazartesi": ["BEDEN (B.TŞP)", "BEDEN (B.TŞP)", "REH (A.YZK)", "MÜZ (P.SNM)", "MÜZ (P.SNM)", "TDE (B.ŞRG)", "DİN (V.AKL)", "DİN (V.AKL)"], "Salı": ["SEÇPTU (İ.KRT)", "SEÇPTU (İ.KRT)", "BİYLJ (A.ÇLK)", "BİYLJ (A.ÇLK)", "MATE (S.ERT)", "MATE (S.ERT)", "COĞRF (V.ORH)", "COĞRF (V.ORH)"], "Çarşamba": ["SPREGT (B.ÖZD)", "FELSFE (B.YCR)", "STDB (M.KYG)", "TARH (E.SOY)", "TARH (E.SOY)", "BTYAZ (F.KLT)", "TDE (B.ŞRG)", "TDE (B.ŞRG)"], "Perşembe": ["FİZK (Ü.TPR)", "FİZK (Ü.TPR)", "MATE (S.ERT)", "MATE (S.ERT)", "YBDİL (A.YZK)", "YBDİL (A.YZK)", "KMYA (İ.KRT)", "KMYA (İ.KRT)"], "Cuma": ["MATE (S.ERT)", "MATE (S.ERT)", "BTYAZ (F.KLT)", "FELSFE (B.YCR)", "YBDİL (A.YZK)", "YBDİL (A.YZK)", "TDE (B.ŞRG)", "TDE (B.ŞRG)"] } },
+  "10-D": { teacher: "İsmail KARATAŞ", schedule: { "Pazartesi": ["BİYLJ (A.ÇLK)", "BİYLJ (A.ÇLK)", "KMYA (İ.KRT)", "KMYA (İ.KRT)", "BTYAZ (F.KLT)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "STDB (M.KYG)"], "Salı": ["MATE (M.ÇĞL)", "MATE (M.ÇĞL)", "COĞRF (V.ORH)", "COĞRF (V.ORH)", "BTYAZ (F.KLT)", "TDE (B.TRK)", "TDE (B.TRK)", "FELSFE (B.YCR)"], "Çarşamba": ["TARH (E.SOY)", "TARH (E.SOY)", "SPREĞT (B.ÖZD)", "FİZK (Ü.TPR)", "FİZK (Ü.TPR)", "TDE (B.TRK)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)"], "Perşembe": ["DİN (V.AKL)", "DİN (V.AKL)", "TDE (B.TRK)", "TDE (B.TRK)", "SEÇPTU (İ.KRT)", "SEÇPTU (İ.KRT)", "MATE (M.ÇĞL)", "MATE (M.ÇĞL)"], "Cuma": ["MÜZ (P.SNM)", "MÜZ (P.SNM)", "FELSFE (B.YCR)", "REH (İ.KRT)", "BEDEN (B.ÖZD)", "BEDEN (B.ÖZD)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)"] } },
+  "11-A": { teacher: "Ali BUDAK", schedule: { "Pazartesi": ["YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "REH (A.BDK)", "SFBUFZ (O.DĞN)", "DİN (M.KYG)", "TRKMT (M.ÖZK)"], "Salı": ["MAT (A.ŞHN)", "MAT (A.ŞHN)", "KİMY (A.BDK)", "KİMY (A.BDK)", "YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "TARH (M.ÖZK)", "TARH (M.ÖZK)"], "Çarşamba": ["FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "MAT (A.ŞHN)", "MAT (A.ŞHN)", "TDE (A.KLŞ)", "TDE (A.KLŞ)", "BEDEN (B.TŞP)", "BEDEN (B.TŞP)"], "Perşembe": ["SFBUKM (A.BDK)", "TRKMT (M.ÖZK)", "FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "TDE (A.KLŞ)", "TDE (A.KLŞ)"], "Cuma": ["FELSFE (B.YCR)", "FELSFE (B.YCR)", "KİMY (A.BDK)", "KİMY (A.BDK)", "MAT (A.ŞHN)", "MAT (A.ŞHN)", "DİN (M.KYG)", "TDE (A.KLŞ)"] } },
+  "11-B": { teacher: "Atila ŞAHAN", schedule: { "Pazartesi": ["KİMY (A.BDK)", "KİMY (A.BDK)", "TDE (Z.DLK)", "TDE (Z.DLK)", "BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "FİZİK (O.DĞN)", "FİZİK (O.DĞN)"], "Salı": ["FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "MAT (A.ŞHN)", "MAT (A.ŞHN)", "BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "BEDEN (B.ÖZD)", "BEDEN (B.ÖZD)"], "Çarşamba": ["YBDİL (A.YZK)", "YBDİL (A.YZK)", "TARH (M.ÖZK)", "TARH (M.ÖZK)", "MAT (A.ŞHN)", "MAT (A.ŞHN)", "FELSFE (B.YCR)", "FELSFE (B.YCR)"], "Perşembe": ["YBDİL (A.YZK)", "YBDİL (A.YZK)", "TRKMT (M.ÖZK)", "TRKMT (M.ÖZK)", "KİMY (A.BDK)", "KİMY (A.BDK)", "TDE (Z.DLK)", "DİN (M.KYG)"], "Cuma": ["TDE (Z.DLK)", "TDE (Z.DLK)", "REH (A.ŞHN)", "SFBUFZ (O.DĞN)", "DİN (M.KYG)", "SFBUKM (A.BDK)", "MAT (A.ŞHN)", "MAT (A.ŞHN)"] } },
+  "11-C": { teacher: "Orhan DOĞAN", schedule: { "Pazartesi": ["BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "BEDEN (B.TŞP)", "BEDEN (B.TŞP)", "SFBUFZ (O.DĞN)", "DİN (M.KYG)", "MAT (M.ARS)", "MAT (M.ARS)"], "Salı": ["KİMY (A.BDK)", "KİMY (A.BDK)", "FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "TARH (M.ÖZK)", "TARH (M.ÖZK)", "TDE (A.KLŞ)", "TDE (A.KLŞ)"], "Çarşamba": ["TDE (A.KLŞ)", "TDE (A.KLŞ)", "MAT (M.ARS)", "MAT (M.ARS)", "TRKMT (M.ÖZK)", "TRKMT (M.ÖZK)", "YBDİL (A.YZK)", "YBDİL (A.YZK)"], "Perşembe": ["TDE (A.KLŞ)", "SFBUKM (A.BDK)", "YBDİL (A.YZK)", "YBDİL (A.YZK)", "FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "FELSFE (B.YCR)", "FELSFE (B.YCR)"], "Cuma": ["KİMY (A.BDK)", "KİMY (A.BDK)", "MAT (M.ARS)", "MAT (M.ARS)", "BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "REH (O.DĞN)", "DİN (M.KYG)"] } },
+  "11-D": { teacher: "Murat ARSLAN", schedule: { "Pazartesi": ["FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "MAT (M.ARS)", "MAT (M.ARS)", "DİN (M.KYG)", "TDE (Z.DLK)", "KİMY (A.BDK)", "KİMY (A.BDK)"], "Salı": ["BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)", "BEDEN (B.TŞP)", "BEDEN (B.TŞP)", "REH (M.ARS)", "SFBUKM (A.BDK)", "YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)"], "Çarşamba": ["MAT (M.ARS)", "MAT (M.ARS)", "FELSFE (B.YCR)", "FELSFE (B.YCR)", "YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "TARH (M.ÖZK)", "TARH (M.ÖZK)"], "Perşembe": ["FİZİK (O.DĞN)", "FİZİK (O.DĞN)", "KİMY (A.BDK)", "KİMY (A.BDK)", "TDE (Z.DLK)", "TDE (Z.DLK)", "BİYOLJ (Z.UZN)", "BİYOLJ (Z.UZN)"], "Cuma": ["MAT (M.ARS)", "MAT (M.ARS)", "SFBUFZ (O.DĞN)", "DİN (M.KYG)", "TRKMT (E.SOY)", "TRKMT (E.SOY)", "TDE (Z.DLK)", "TDE (Z.DLK)"] } },
+  "12-A": { teacher: "Ünsal TOPRAK", schedule: { "Pazartesi": ["MATE (S.ERT)", "MATE (S.ERT)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "KİMY (S.DMR)", "KİMY (S.DMR)", "TDE (Z.DLK)", "TDE (Z.DLK)"], "Salı": ["MATE (S.ERT)", "MATE (S.ERT)", "KİMY (S.DMR)", "KİMY (S.DMR)", "TDE (Z.DLK)", "TDE (Z.DLK)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)"], "Çarşamba": ["DİN (M.KYG)", "DİN (M.KYG)", "YBDİL (A.YZK)", "YBDİL (A.YZK)", "TSHA (A.TNR)", "REH (Ü.TPR)", "TÜRKDT (A.DĞN)", "İTA (E.SOY)"], "Perşembe": ["MATE (S.ERT)", "MATE (S.ERT)", "SHTDEM (A.ŞHN)", "SHTDEM (A.ŞHN)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)", "İTA (E.SOY)", "TDE (Z.DLK)"], "Cuma": ["SHTDEK (S.DMR)", "SHTDEK (S.DMR)", "YBDİL (A.YZK)", "YBDİL (A.YZK)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "SHTDEF (Ü.TPR)", "SHTDEF (Ü.TPR)"] } },
+  "12-B": { teacher: "Fatih KARADUMAN", schedule: { "Pazartesi": ["FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)", "YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "MATE (F.KRD)", "MATE (F.KRD)", "REH (F.KRD)", "İTA (E.SOY)"], "Salı": ["BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "TDE (A.KLŞ)", "TDE (A.KLŞ)", "SHTDEK (S.DMR)", "SHTDEK (S.DMR)", "MATE (F.KRD)", "MATE (F.KRD)"], "Çarşamba": ["YBDİL (Y.KLÇ)", "YBDİL (Y.KLÇ)", "TSHA (A.TNR)", "DİN (M.KYG)", "DİN (M.KYG)", "TÜRKDT (A.DĞN)", "SHTDEF (Ü.TPR)", "SHTDEF (Ü.TPR)"], "Perşembe": ["SHTDEM (A.ŞHN)", "SHTDEM (A.ŞHN)", "KİMY (S.DMR)", "KİMY (S.DMR)", "TDE (A.KLŞ)", "TDE (A.KLŞ)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)"], "Cuma": ["MATE (F.KRD)", "MATE (F.KRD)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "KİMY (S.DMR)", "KİMY (S.DMR)", "TDE (A.KLŞ)", "İTA (E.SOY)"] } },
+  "12-C": { teacher: "Serhan ERTAŞ", schedule: { "Pazartesi": ["İTA (E.SOY)", "TDE (Z.DLK)", "MATE (S.ERT)", "MATE (S.ERT)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)", "SHTDEK (S.DMR)", "SHTDEK (S.DMR)"], "Salı": ["KİMY (S.DMR)", "KİMY (S.DMR)", "MATE (S.ERT)", "MATE (S.ERT)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "TDE (Z.DLK)", "TDE (Z.DLK)"], "Çarşamba": ["YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "TÜRKDT (A.DĞN)", "TSHA (A.TNR)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "SHTDEM (A.ŞHN)", "SHTDEM (A.ŞHN)"], "Perşembe": ["DİN (M.KYG)", "DİN (M.KYG)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)", "REH (S.ERT)", "İTA (E.SOY)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)"], "Cuma": ["SHTDEF (Ü.TPR)", "SHTDEF (Ü.TPR)", "MATE (S.ERT)", "MATE (S.ERT)", "TDE (Z.DLK)", "TDE (Z.DLK)", "KİMY (S.DMR)", "KİMY (S.DMR)"] } },
+  "12-D": { teacher: "Serap ATEŞ DEMİR", schedule: { "Pazartesi": ["MATE (F.KRD)", "MATE (F.KRD)", "KİMY (S.DMR)", "KİMY (S.DMR)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)"], "Salı": ["TDE (A.KLŞ)", "TDE (A.KLŞ)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "MATE (F.KRD)", "MATE (F.KRD)", "REH (S.DMR)", "SHTDEF (Y.ÖZK)"], "Çarşamba": ["TSHA (A.TNR)", "TÜRKDT (A.DĞN)", "YBDİL (T.ÖZS)", "YBDİL (T.ÖZS)", "SHTDEF (Y.ÖZK)", "İTA (E.SOY)", "TDE (A.KLŞ)", "TDE (A.KLŞ)"], "Perşembe": ["KİMY (S.DMR)", "KİMY (S.DMR)", "TDE (A.KLŞ)", "MATE (F.KRD)", "MATE (F.KRD)", "DİN (M.KYG)", "DİN (M.KYG)", "İTA (E.SOY)"], "Cuma": ["SHTDEM (A.ŞHN)", "SHTDEM (A.ŞHN)", "SHTDEK (S.DMR)", "SHTDEK (S.DMR)", "FİZİK (Ü.TPR)", "FİZİK (Ü.TPR)", "BİYOLJ (A.ÇLK)", "BİYOLJ (A.ÇLK)"] } }
+};
+
+const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
+const DAYS_ALL = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+const QUOTES = [
+  "\"Ben ancak bir öğretmen olarak gönderildim.\" (Hz. Muhammed s.a.v.)",
+  "\"İlim öğrenmek kadın-erkek her Müslümana farzdır.\" (Hz. Muhammed s.a.v.)",
+  "\"Bilmeyenlere ilim öğretmek sadakadır.\" (Hz. Muhammed s.a.v.)",
+  "\"Ya öğreten, ya öğrenen, ya dinleyen ya da ilmi seven ol; beşincisi olma, helak olursun.\" (Hz. Muhammed s.a.v.)",
+  "\"Kim bir ilim öğretirse, o bilgiyle amel edenlerin sevabı kadar ona da verilir.\" (Hz. Muhammed s.a.v.)",
+  "\"Yaratan Rabbinin adıyla oku! O, insanı bir aşılanmış yumurtadan yarattı. Oku! İnsana bilmediklerini belleten, kalemle (yazmayı) öğreten Rabbin, en büyük kerem sahibidir.\" (Alak Suresi, 1-5)",
+  "\"De ki: Hiç bilenlerle bilmeyenler bir olur mu?\" (Zümer Suresi, 9)",
+  "\"Allah Adem’e bütün isimleri öğretti.\" (Bakara Suresi, 31)",
+  "\"Rabbim, ilmimi artır, de.\" (Taha Suresi, 114)",
+  "\"Bana bir harf öğretenin kırk yıl kölesi olurum.\" (Hz. Ali)",
+  "\"Öğretmenler! Yeni nesil sizin eseriniz olacaktır.\" (Mustafa Kemal Atatürk)",
+  "\"Milletleri kurtaranlar yalnız ve ancak öğretmenlerdir.\" (Mustafa Kemal Atatürk)",
+  "\"Öğretmen bir kandile benzer, kendini tüketerek başkalarına ışık verir.\" (Mustafa Kemal Atatürk)",
+  "\"Dünyanın her tarafında öğretmenler, insan topluluğunun en fedakâr ve muhterem unsurlarıdır.\" (Mustafa Kemal Atatürk)",
+  "\"Cumhuriyet sizden 'fikri hür, vicdanı hür, irfanı hür' nesiller ister.\" (Mustafa Kemal Atatürk)",
+  "\"Hayatta en hakiki mürşit ilimdir, fendir.\" (Mustafa Kemal Atatürk)",
+  "\"Eğitimdir ki bir milleti ya hür, bağımsız, şanlı, yüksek bir topluluk halinde yaşatır; ya da esaret ve sefalete terk eder.\" (Mustafa Kemal Atatürk)",
+  "\"Yeryüzünün öğretmeni olabilmek için, gökyüzünün öğrencisi olmak lazım.\" (Aliya İzzetbegoviç)",
+  "\"Eğitim, kıvılcım ile ateş yakmaktır, boş kabı doldurmak değildir.\" (Sokrates)",
+  "\"Yeryüzünde öğretmenlikten daha onurlu bir meslek tanımıyorum.\" (Diyojen)",
+  "\"Yeryüzünde barışı sağlayacak sihirli değnek analarla öğretmenlerin elindedir.\" (Platon)",
+  "\"Eğitimin kökleri acı, meyveleri tatlıdır.\" (Aristoteles)",
+  "\"Eğitim, okulda öğrenilenler unutulduktan sonra geriye kalandır.\" (Albert Einstein)",
+  "\"Bir öğretmen ebediyete hükmeder; tesirinin nerede biteceği asla bilinemez.\" (Henry Adams)",
+  "\"Bana anlatırsan unuturum, gösterirsen hatırlarım, beni dahil edersen anlarım.\" (Konfüçyüs)",
+  "\"Eğitim hayata hazırlık değil, hayatın ta kendisidir.\" (John Dewey)",
+  "\"Mum olmak kolay değildir. Işık saçmak için önce yanmak gerekir.\" (Mevlana)",
+  "\"Muallim, ruhumuzun sanatkârıdır.\" (Nurettin Topçu)",
+  "\"Bir okul açan, bir hapishane kapatır.\" (Victor Hugo)",
+  "\"Öğretmenlik, insan yetiştirme sanatıdır.\""
+];
+
+const STUDENT_QUOTES = [
+  "\"Başarı, her gün tekrarlanan küçük çabaların toplamıdır.\" (Robert Collier)",
+  "\"Gelecek, bugünden ona hazırlananlara aittir.\" (Malcolm X)",
+  "\"Eğitim, dünyayı değiştirmek için kullanabileceğiniz en güçlü silahtır.\" (Nelson Mandela)",
+  "\"Çalışmadan, öğrenmeden, yorulmadan rahat yaşamanın yollarını aramayı alışkanlık haline getirmiş milletler, evvela haysiyetlerini, sonra hürriyetlerini ve daha sonra da istikballerini kaybetmeye mahkumdurlar.\" (Mustafa Kemal Atatürk)",
+  "\"Hiçbir şeye ihtiyacımız yok, yalnız bir şeye ihtiyacımız vardır; çalışkan olmak!\" (Mustafa Kemal Atatürk)",
+  "\"Zafer, 'Zafer benimdir' diyebilenindir.\" (Mustafa Kemal Atatürk)",
+  "\"Başlamak için mükemmel olmak zorunda değilsin, ama mükemmel olmak için başlamak zorundasın.\" (Zig Ziglar)",
+  "\"Bilginin efendisi olmak için çalışmanın uşağı olmak gerekir.\" (Honore de Balzac)",
+  "\"Dün düştüysen, bugün ayağa kalk.\" (H.G. Wells)",
+  "\"Öğrenmek akıntıya karşı yüzmek gibidir, ilerleyemezseniz gerilersiniz.\" (Çin Atasözü)",
+  "\"Başarısızlık, daha zekice başlama fırsatından başka bir şey değildir.\" (Henry Ford)",
+  "\"Gençliğinde bilgi ağacı dikmeyen, yaşlılığında gölgesinde barınacak bir ağaç bulamaz.\" (Seneca)",
+  "\"Taşı delen suyun gücü değil, damlaların sürekliliğidir.\" (Latin Atasözü)",
+  "\"Yarınlar yorgun ve bezgin kimselere değil, rahatını terk edebilen gayretli insanlara aittir.\" (Cicero)",
+  "\"İlim ilim bilmektir, ilim kendin bilmektir.\" (Yunus Emre)",
+  "\"Zorluklar, başarının değerini artıran süslerdir.\" (Moliere)",
+  "\"En büyük risk, hiç risk almamaktır.\" (Mark Zuckerberg)",
+  "\"Başarı bir yolculuktur, bir varış noktası değil.\"",
+  "\"İmkansızla mümkün arasındaki fark, insanın kararlılığında yatar.\" (Tommy Lasorda)",
+  "\"Kitapsız yaşamak, kör, sağır ve dilsiz yaşamaktır.\" (Seneca)",
+  "\"Tembellik, özgür adamı tutsak eder.\" (Firdevsi)",
+  "\"Ertelemek, zamanın hırsızıdır.\" (Edward Young)",
+  "\"Hayallerinize ulaşmak için uyanmanız gerekir.\"",
+  "\"Çalışan demir pas tutmaz.\" (Atasözü)",
+  "\"Akıllı insan, başkalarının tecrübelerinden yararlanır.\"",
+  "\"Kendine inan, başarının yarısı budur.\"",
+  "\"Limiti koyan zihindir. Zihin bir şeyi yapabileceğini kestirebildiği kadar başarılı olur.\" (Arnold Schwarzenegger)",
+  "\"Bütün büyük işler, küçük başlangıçlarla olur.\" (Cicero)",
+  "\"Yapabilirler, çünkü yapabileceklerini düşünüyorlar.\" (Virgil)",
+  "\"Vazgeçmek, kaybetmenin en kesin yoludur.\""
+];
+
+// --- YARDIMCI BİLEŞENLER ---
+
+const TeacherRoleBadge = ({ name }) => {
+    const details = TEACHER_DETAILS[name];
+    if (!details) return null;
+    return (
+      <div className="flex gap-1 flex-wrap">
+         {details.isHead && <span className="px-1.5 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded border border-red-200">Zümre Bşk.</span>}
+         {details.role && <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-[10px] font-bold rounded border border-purple-200">{details.role}</span>}
+      </div>
+    );
+};
+
+// --- API ENTEGRASYONU ---
+
+const callGemini = async (prompt) => {
+    const apiKey = ""; // API anahtarı çalışma zamanında ortamdan sağlanır
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+    
+    const payload = {
+        contents: [{ parts: [{ text: prompt }] }]
+    };
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            return "AI servisine şu anda ulaşılamıyor.";
+        }
+
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        return text || "Bir cevap oluşturulamadı.";
+    } catch (error) {
+        return "Bir hata oluştu: " + error.message;
+    }
+};
+
+// --- ANA UYGULAMA ---
+
+export default function App() {
+  const [mode, setMode] = useState('app'); 
+  const [selectedClass, setSelectedClass] = useState(null);
+  const [selectedTeacher, setSelectedTeacher] = useState(null);
+  const [now, setNow] = useState(new Date()); 
+  const [view, setView] = useState('classes'); 
+  const [selectedDay, setSelectedDay] = useState(null); 
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const [studentQuoteIndex, setStudentQuoteIndex] = useState(0);
+  
+  const [diningDate, setDiningDate] = useState(new Date());
+  const [diningMeal, setDiningMeal] = useState('lunch');
+   
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [aiContent, setAiContent] = useState("");
+  const [isAiLoading, setIsAiLoading] = useState(false);
+
+  // Tarihte Bugün State
+  const [historyContent, setHistoryContent] = useState(null);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const quoteTimer = setInterval(() => {
+        setQuoteIndex((prev) => (prev + 1) % QUOTES.length);
+    }, 45000);
+    return () => clearInterval(quoteTimer);
+  }, []);
+
+  useEffect(() => {
+    const studentQuoteTimer = setInterval(() => {
+        setStudentQuoteIndex((prev) => (prev + 1) % STUDENT_QUOTES.length);
+    }, 45000);
+    return () => clearInterval(studentQuoteTimer);
+  }, []);
+
+  const currentDayIndex = now.getDay(); 
+  const currentDayName = DAYS_ALL[currentDayIndex];
+   
+  useEffect(() => {
+    if (!selectedDay) {
+        if (currentDayIndex >= 1 && currentDayIndex <= 5) {
+            setSelectedDay(DAYS_ALL[currentDayIndex]);
+        } else {
+            setSelectedDay("Pazartesi");
+        }
+    }
+  }, [selectedDay, currentDayIndex]);
+
+  // Tarihte Bugün Verisini Çekme (View değiştiğinde)
+  useEffect(() => {
+    if (view === 'history' && !historyContent) {
+        handleFetchHistory();
+    }
+  }, [view]);
+
+  const isSelectedDayFriday = selectedDay === "Cuma";
+  const selectedTimings = isSelectedDayFriday ? TIMINGS.friday : TIMINGS.normal;
+  const isCurrentDayFriday = currentDayIndex === 5;
+  const currentDayTimings = isCurrentDayFriday ? TIMINGS.friday : TIMINGS.normal;
+
+  const timeString = (date) => date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const timeToMinutes = (timeStr) => {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  const formatTeacherName = (abbr) => TEACHER_MAPPING[abbr] || abbr;
+  const formatLessonName = (abbr) => LESSON_MAPPING[abbr] || abbr;
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(err => {
+        alert(`Tam ekran moduna geçilemedi: ${err.message}. Lütfen tarayıcı ayarlarını kontrol edin veya F11 tuşunu kullanın.`);
+      });
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+  };
+
+  const handleClassClick = (cls) => {
+    setSelectedClass(cls);
+    setView('schedule');
+    if (currentDayIndex >= 1 && currentDayIndex <= 5) {
+        setSelectedDay(DAYS_ALL[currentDayIndex]);
+    } else {
+        setSelectedDay("Pazartesi");
+    }
+  };
+
+  const handleTeacherClick = (teacherName) => {
+      setSelectedTeacher(teacherName);
+      setView('teacher_schedule');
+      if (currentDayIndex >= 1 && currentDayIndex <= 5) {
+        setSelectedDay(DAYS_ALL[currentDayIndex]);
+      } else {
+        setSelectedDay("Pazartesi");
+      }
+  };
+
+  const handleAILessonPlan = async (lessonName, className) => {
+    setAiContent("");
+    setShowAiModal(true);
+    setIsAiLoading(true);
+    
+    const dateString = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    
+    const prompt = `Sen bir uzman lise öğretmen koçusun. Şu an ${dateString} tarihindeyiz. ${className} sınıfı için "${lessonName}" dersindeyiz. 
+    Lütfen MEB müfredatına, yıllık plana ve ders kitabına uygun olarak, şu anki tarih itibariyle bu derste işlenmesi gereken konuyu tahmin et.
+    Bu konuyla ilgili 40 dakikalık derste uygulanabilecek, öğrenci merkezli, yaratıcı 1 adet sınıf içi etkinlik öner. 
+    Cevabın samimi, Türkçe ve paragraflar halinde olsun. Konu başlığını belirterek başla.`;
+    
+    const result = await callGemini(prompt);
+    setAiContent(result);
+    setIsAiLoading(false);
+  };
+
+  const handleFetchHistory = async () => {
+    setIsHistoryLoading(true);
+    const dateString = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    const prompt = `Bugün ${dateString}. Tarihte bugün (veya bu ay) Türk ve İslam dünyasında gerçekleşmiş 4-5 önemli ve gurur verici olayı seç.
+    Her satırda tek bir olay olacak şekilde şu formatta ver:
+    YIL|OLAYIN BAŞLIĞI|Olayın kısa ve öz açıklaması.
+    
+    Lütfen cevap sadece bu satırlardan oluşsun, başına veya sonuna ekstra metin ekleme.`;
+    
+    const result = await callGemini(prompt);
+    setHistoryContent(result);
+    setIsHistoryLoading(false);
+  };
+
+  const getGlobalSchoolStatus = () => {
+    if (currentDayIndex < 1 || currentDayIndex > 5) return { status: 'weekend', text: 'Hafta Sonu', subText: 'İyi Tatiller' };
+    
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const nowSeconds = now.getSeconds();
+    
+    const schoolStart = timeToMinutes(currentDayTimings[0].start);
+    if (nowMinutes < schoolStart) {
+        const diff = schoolStart - nowMinutes;
+        return { status: 'before_school', text: 'Okul Başlamadı', subText: `İlk derse ${diff} dk kaldı`, timeLeft: diff * 60 };
+    }
+
+    for (let i = 0; i < currentDayTimings.length; i++) {
+        const { start, end } = currentDayTimings[i];
+        const startMin = timeToMinutes(start);
+        const endMin = timeToMinutes(end);
+
+        if (nowMinutes >= startMin && nowMinutes < endMin) {
+            const diffMin = endMin - nowMinutes - 1;
+            const diffSec = 60 - nowSeconds;
+            const totalSec = diffMin * 60 + diffSec;
+            return { status: 'lesson', period: i + 1, text: `${i + 1}. DERS İŞLENİYOR`, subText: 'Dersin Bitimine', timeLeft: totalSec };
+        }
+
+        if (i < currentDayTimings.length - 1) {
+            const nextStart = currentDayTimings[i+1].start;
+            const nextStartMin = timeToMinutes(nextStart);
+            if (nowMinutes >= endMin && nowMinutes < nextStartMin) {
+                const diffMin = nextStartMin - nowMinutes - 1;
+                const diffSec = 60 - nowSeconds;
+                const totalSec = diffMin * 60 + diffSec;
+                const isLunch = (nextStartMin - endMin) > 20;
+                return { status: 'break', nextPeriod: i + 2, text: isLunch ? 'ÖĞLE ARASI' : 'TENEFFÜS', subText: `${i + 2}. Derse`, timeLeft: totalSec };
+            }
+        }
+    }
+    return { status: 'after_school', text: 'Okul Bitti', subText: 'İyi Günler' };
+  };
+
+  const getAllClassStatuses = () => {
+    if (currentDayIndex < 1 || currentDayIndex > 5) return Object.keys(SCHEDULE_DATA).map(cls => ({ id: cls, status: 'weekend' }));
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    return Object.keys(SCHEDULE_DATA).map(classId => {
+      const schedule = SCHEDULE_DATA[classId].schedule[currentDayName];
+      let statusData = { id: classId, status: 'off', text: 'Okul Dışı' };
+      const schoolStart = timeToMinutes(currentDayTimings[0].start);
+      if (nowMinutes < schoolStart) return { id: classId, status: 'off', text: 'Ders Başlamadı' };
+      for (let i = 0; i < currentDayTimings.length; i++) {
+        const { start, end } = currentDayTimings[i];
+        const startMin = timeToMinutes(start); const endMin = timeToMinutes(end);
+        if (nowMinutes >= startMin && nowMinutes < endMin) {
+          const lessonStr = schedule[i]; const lessonName = lessonStr.split('(')[0].trim(); const teacherAbbr = lessonStr.match(/\((.*?)\)/)?.[1];
+          return { id: classId, status: 'lesson', lesson: formatLessonName(lessonName), teacher: formatTeacherName(teacherAbbr), period: i + 1 };
+        }
+        if (i < currentDayTimings.length - 1) {
+           const nextStart = currentDayTimings[i+1].start; const nextStartMin = timeToMinutes(nextStart);
+           if (nowMinutes >= endMin && nowMinutes < nextStartMin) {
+             const nextLessonStr = schedule[i+1]; const nextTeacherAbbr = nextLessonStr.match(/\((.*?)\)/)?.[1]; const nextLessonName = nextLessonStr.split('(')[0].trim(); const isLunch = (nextStartMin - endMin) > 20;
+             return { id: classId, status: 'break', nextTeacher: formatTeacherName(nextTeacherAbbr), nextLesson: formatLessonName(nextLessonName), period: i + 1, isLunch: isLunch };
+           }
+        }
+      }
+      return statusData;
+    });
+  };
+
+  const getTeacherDailySchedule = (teacherNameOrAbbr, day) => {
+      const dailySchedule = new Array(8).fill(null);
+      let targetAbbr = teacherNameOrAbbr;
+      const foundAbbr = Object.keys(TEACHER_MAPPING).find(key => TEACHER_MAPPING[key] === teacherNameOrAbbr);
+      if (foundAbbr) targetAbbr = foundAbbr;
+      Object.keys(SCHEDULE_DATA).forEach(cls => {
+          const classSchedule = SCHEDULE_DATA[cls].schedule[day];
+          if (classSchedule) {
+              classSchedule.forEach((lessonStr, idx) => {
+                  if (lessonStr.includes(`(${targetAbbr})`)) {
+                      dailySchedule[idx] = { class: cls, lesson: formatLessonName(lessonStr.split('(')[0].trim()) };
+                  }
+              });
+          }
+      });
+      return dailySchedule;
+  };
+
+  const getEmptyPeriods = (teacherName, day) => {
+      const daily = getTeacherDailySchedule(teacherName, day);
+      return daily.map((slot, index) => slot === null ? index + 1 : null).filter(x => x !== null);
+  };
+
+  const getAllTeachers = useMemo(() => {
+    const teachers = new Set();
+    Object.values(SCHEDULE_DATA).forEach(cls => {
+      Object.values(cls.schedule).forEach(daySchedule => {
+        daySchedule.forEach(lesson => { const match = lesson.match(/\((.*?)\)/); if (match) teachers.add(match[1]); });
+      });
+    });
+    let fullNames = Array.from(teachers).map(abbr => TEACHER_MAPPING[abbr] || abbr);
+    const admins = ["Yusuf ÖZKARA", "Neriman KARAKÖSE", "Mehmet ÖZOKUTAN", "Ali DOĞAN", "Ayşe TANRIVERDİ"];
+    admins.forEach(admin => { if (!fullNames.includes(admin)) fullNames.push(admin); });
+    return fullNames.sort();
+  }, []);
+
+  // --- YARDIMCI FONKSİYONLAR ---
+
+  // Öğretmenleri Branşlarına Göre Grupla
+  const groupTeachersByBranch = (teachersList) => {
+    const grouped = {};
+    teachersList.forEach(teacher => {
+        const details = TEACHER_DETAILS[teacher] || { branch: 'Diğer' };
+        const branch = details.branch || 'Diğer';
+        if (!grouped[branch]) {
+            grouped[branch] = [];
+        }
+        grouped[branch].push(teacher);
+    });
+    return grouped;
+  };
+
+  // Öğretmenin Anlık Durumunu Bul (Metin Olarak)
+  const getTeacherCurrentStatusText = (teacherName) => {
+    if (currentDayIndex < 1 || currentDayIndex > 5) return { status: 'off', text: 'Hafta Sonu' };
+    
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const dailySchedule = getTeacherDailySchedule(teacherName, currentDayName);
+
+    // Eğer bugün hiç dersi yoksa
+    if (!dailySchedule.some(s => s !== null)) return { status: 'off', text: 'Bugün Dersi Yok' };
+
+    // Okul saatleri dışında mı?
+    const firstLessonStart = timeToMinutes(currentDayTimings[0].start);
+    const lastLessonEnd = timeToMinutes(currentDayTimings[currentDayTimings.length - 1].end);
+
+    if (nowMinutes < firstLessonStart) return { status: 'future', text: 'Mesai Başlamadı' };
+    if (nowMinutes > lastLessonEnd) return { status: 'finished', text: 'Mesai Bitti' };
+
+    // Ders veya Teneffüs Kontrolü
+    for (let i = 0; i < currentDayTimings.length; i++) {
+        const { start, end } = currentDayTimings[i];
+        const startMin = timeToMinutes(start);
+        const endMin = timeToMinutes(end);
+
+        // Derste mi?
+        if (nowMinutes >= startMin && nowMinutes < endMin) {
+            const slot = dailySchedule[i];
+            if (slot) return { status: 'lesson', text: `${slot.class} Sınıfında Derste` };
+            else return { status: 'free', text: 'Boş Ders' };
+        }
+
+        // Teneffüste mi? (Bir sonraki ders için bekleme)
+        if (i < currentDayTimings.length - 1) {
+            const nextStart = currentDayTimings[i+1].start;
+            const nextStartMin = timeToMinutes(nextStart);
+             if (nowMinutes >= endMin && nowMinutes < nextStartMin) {
+                return { status: 'break', text: 'Teneffüste' };
+             }
+        }
+    }
+
+    return { status: 'unknown', text: 'Okulda' };
+  };
+
+  const getLessonCountdown = (lessonStartStr, lessonEndStr, checkDayName) => {
+    const nowDayIndex = now.getDay(); const checkDayIndex = DAYS_ALL.indexOf(checkDayName); let diffDays = checkDayIndex - nowDayIndex; if (diffDays < 0) diffDays += 7; 
+    const targetStart = new Date(now); targetStart.setDate(now.getDate() + diffDays); const [sH, sM] = lessonStartStr.split(':').map(Number); targetStart.setHours(sH, sM, 0, 0);
+    const targetEnd = new Date(now); targetEnd.setDate(now.getDate() + diffDays); const [eH, eM] = lessonEndStr.split(':').map(Number); targetEnd.setHours(eH, eM, 0, 0);
+    const diffMs = targetStart - now; const endDiffMs = targetEnd - now;
+    if (diffDays === 0) {
+        if (diffMs > 0) { const hours = Math.floor(diffMs / 3600000); const mins = Math.floor((diffMs % 3600000) / 60000); return { status: 'future', text: `${hours > 0 ? hours + ' sa ' : ''}${mins} dk var`, color: 'text-blue-600 bg-blue-50' }; } 
+        else if (endDiffMs > 0) { const mins = Math.floor(endDiffMs / 60000); return { status: 'current', text: `Bitişe ${mins} dk`, color: 'text-green-600 bg-green-50 animate-pulse font-bold' }; } 
+        else { return { status: 'past', text: 'Tamamlandı', color: 'text-slate-400 bg-slate-100' }; }
+    } else {
+        const totalMinutes = Math.floor(diffMs / 60000); const days = Math.floor(totalMinutes / (24 * 60)); const hours = Math.floor((totalMinutes % (24 * 60)) / 60); let label = ""; if (days > 0) label += `${days} gün `; if (hours > 0 || days > 0) label += `${hours} sa `; if (days === 0) { const mins = Math.floor((totalMinutes % 60)); label += `${mins} dk var`; } else { label += "var"; } return { status: 'future_day', text: label, color: 'text-indigo-500 bg-indigo-50' };
+    }
+  };
+
+  const getCurrentPeriodIndex = () => {
+    if (currentDayIndex < 1 || currentDayIndex > 5) return -1;
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    for (let i = 0; i < currentDayTimings.length; i++) {
+      const { start, end } = currentDayTimings[i];
+      if (nowMinutes >= timeToMinutes(start) && nowMinutes < timeToMinutes(end)) { return i; }
+    }
+    return -1;
+  };
+
+  const categorizeTeachers = (teachersList) => {
+    const periodIdx = getCurrentPeriodIndex(); const currentMins = now.getHours() * 60 + now.getMinutes();
+    if (currentDayTimings.length === 0) return { active: [], onBreak: [], notStarted: [], finished: [], off: [] };
+    const active = [], onBreak = [], notStarted = [], finished = [], off = [];
+    teachersList.forEach(teacherAbbr => {
+      const dailySchedule = getTeacherDailySchedule(teacherAbbr, currentDayName); 
+      if (!dailySchedule.some(s => s !== null)) { off.push(teacherAbbr); return; }
+      const firstLessonIdx = dailySchedule.findIndex(s => s !== null); const lastLessonIdx = 7 - dailySchedule.slice().reverse().findIndex(s => s !== null);
+      const firstLessonStart = timeToMinutes(currentDayTimings[firstLessonIdx].start); const lastLessonEnd = timeToMinutes(currentDayTimings[lastLessonIdx].end);
+      if (currentMins < firstLessonStart) { notStarted.push({ teacher: teacherAbbr, startsAt: currentDayTimings[firstLessonIdx].start, firstClass: dailySchedule[firstLessonIdx].class }); return; }
+      if (currentMins >= lastLessonEnd) { finished.push({ teacher: teacherAbbr, finishedAt: currentDayTimings[lastLessonIdx].end }); return; }
+      if (periodIdx !== -1 && dailySchedule[periodIdx]) { active.push({ teacher: teacherAbbr, room: dailySchedule[periodIdx].class, lesson: dailySchedule[periodIdx].lesson }); return; }
+      onBreak.push(teacherAbbr);
+    });
+    return { active, onBreak, notStarted, finished, off };
+  };
+
+  const teacherStats = useMemo(() => {
+      if (currentDayIndex < 1 || currentDayIndex > 5) return null; 
+      return categorizeTeachers(getAllTeachers);
+  }, [now, getAllTeachers, currentDayIndex, currentDayTimings]); 
+
+  const getCurrentStatus = (classId) => {
+    if (currentDayIndex < 1 || currentDayIndex > 5) return { type: 'weekend' };
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const schedule = SCHEDULE_DATA[classId].schedule[currentDayName];
+    if (!schedule) return { type: 'no_data' };
+    for (let i = 0; i < currentDayTimings.length; i++) {
+      const { start, end } = currentDayTimings[i];
+      const startMin = timeToMinutes(start); const endMin = timeToMinutes(end);
+      if (nowMinutes >= startMin && nowMinutes < endMin) {
+        const rawLesson = schedule[i]; const rawName = rawLesson.split('(')[0].trim();
+        return { type: 'lesson', name: formatLessonName(rawName), rawName: rawName, timeLeft: endMin - nowMinutes, period: i + 1 };
+      }
+      if (i < currentDayTimings.length - 1) {
+        const nextStart = currentDayTimings[i+1].start; const nextStartMin = timeToMinutes(nextStart);
+        if (nowMinutes >= endMin && nowMinutes < nextStartMin) {
+          const rawNext = schedule[i+1].split('(')[0].trim();
+          return { type: 'break', timeLeft: nextStartMin - nowMinutes, nextLesson: formatLessonName(rawNext), period: i + 1 };
+        }
+      }
+    }
+    const firstStart = timeToMinutes(currentDayTimings[0].start);
+    if (nowMinutes < firstStart) return { type: 'before_school', timeLeft: firstStart - nowMinutes };
+    return { type: 'after_school' };
+  };
+
+  // Yemekhane için Tarih Yardımcıları
+  const formatDateKey = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const formatDateLong = (date) => {
+    return new Intl.DateTimeFormat('tr-TR', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    }).format(date);
+  };
+
+  const changeDiningDay = (days) => {
+    const newDate = new Date(diningDate);
+    newDate.setDate(diningDate.getDate() + days);
+    setDiningDate(newDate);
+  };
+
+  const goToToday = () => {
+    setDiningDate(new Date());
+  };
+
+  const currentMenu = MENU_DATA[formatDateKey(diningDate)];
+
+  // --- RENDER MODES ---
+  if (mode === 'teacher_kiosk') {
+    const statuses = getAllClassStatuses();
+    const schoolStatus = getGlobalSchoolStatus();
+    return (
+      <div className="h-screen w-screen bg-slate-900 text-white overflow-hidden flex flex-col">
+        <header className="bg-slate-800 p-4 flex justify-between items-center shadow-lg border-b border-slate-700 shrink-0">
+          <div className="flex items-center gap-4"><School className="w-10 h-10 text-yellow-400" /><div><h1 className="text-2xl font-bold tracking-wider">ÖĞRETMENLER ODASI</h1><p className="text-slate-400 text-sm">Canlı Ders Durumu</p></div></div>
+          <div className={`flex flex-col items-center px-8 py-2 rounded-xl border-2 ${schoolStatus.status === 'lesson' ? 'bg-green-900/50 border-green-500' : schoolStatus.status === 'break' ? 'bg-yellow-900/50 border-yellow-500' : 'bg-slate-700 border-slate-600'}`}>
+              <div className={`text-2xl font-black tracking-widest ${schoolStatus.status === 'lesson' ? 'text-green-400' : schoolStatus.status === 'break' ? 'text-yellow-400' : 'text-slate-300'}`}>{schoolStatus.text}</div>
+              {schoolStatus.timeLeft !== undefined && (<div className="flex items-center gap-2 text-white"><span className="text-sm opacity-80">{schoolStatus.subText}:</span><span className="text-xl font-mono font-bold">{Math.floor(schoolStatus.timeLeft / 60)}:{String(Math.floor(schoolStatus.timeLeft % 60)).padStart(2, '0')}</span></div>)}
+          </div>
+          <div className="flex items-center gap-6">
+              <div className="text-right"><div className="text-4xl font-mono font-bold text-blue-300">{timeString(now)}</div></div>
+              <div className="flex gap-2"><button onClick={toggleFullscreen} className="p-2 bg-slate-700 hover:bg-slate-600 rounded text-white" title="Tam Ekran Yap"><Maximize className="w-6 h-6"/></button><button onClick={() => setMode('app')} className="p-2 bg-red-600 hover:bg-red-700 rounded text-white font-bold text-xs">ÇIKIŞ</button></div>
+          </div>
+        </header>
+        <div className="flex-1 p-4 overflow-y-auto"><div className="grid grid-cols-4 gap-4 h-full content-start">{statuses.map(status => { const isLesson = status.status === 'lesson'; const isBreak = status.status === 'break'; const isWeekend = status.status === 'weekend'; let bgColor = "bg-slate-800", borderColor = "border-slate-700"; if (isLesson) { bgColor = "bg-emerald-900/40"; borderColor = "border-emerald-600"; } if (isBreak) { bgColor = "bg-amber-900/40"; borderColor = "border-amber-600"; } 
+        const dutyInfo = DUTY_SCHEDULE[currentDayName]?.find(d => d.name === formatTeacherName(status.teacher));
+        return (<div key={status.id} className={`rounded-xl border-l-4 ${borderColor} ${bgColor} p-4 shadow-md flex flex-col justify-between min-h-[140px]`}><div className="flex justify-between items-start"><span className="text-3xl font-bold text-white opacity-90">{status.id}</span>{isLesson && <span className="bg-emerald-600 text-white text-xs px-2 py-1 rounded font-bold animate-pulse">DERS {status.period}</span>}{isBreak && <span className="bg-amber-600 text-white text-xs px-2 py-1 rounded font-bold">TENEFFÜS</span>}</div><div className="mt-2">{isLesson ? (<><div className="text-xl font-bold text-emerald-200 truncate">{status.teacher}</div>
+        {/* Nöbetçi Etiketi Ekleme Kiosk Modu */}
+        {dutyInfo && <div className="inline-block bg-red-600 text-white text-[10px] px-1.5 rounded mt-0.5 font-bold animate-pulse">NÖBETÇİ: {dutyInfo.place}</div>}
+        <div className="text-sm text-slate-300">{status.lesson}</div></>) : isBreak ? (<><div className="text-xs text-amber-200 uppercase tracking-wide mb-1">Sonraki Ders:</div><div className="text-lg font-bold text-white truncate">{status.nextTeacher}</div><div className="text-sm text-slate-400">{status.nextLesson}</div></>) : (<div className="flex items-center justify-center h-full text-slate-500 font-bold text-lg">{isWeekend ? 'HAFTA SONU' : 'DERS YOK'}</div>)}</div></div>); })}</div></div>
+        <footer className="bg-slate-950 border-t border-slate-800 p-3 shrink-0"><div className="flex items-center justify-center gap-3 text-slate-300"><Quote className="w-5 h-5 text-slate-500 rotate-180" /><span className="text-lg font-medium italic text-center animate-in fade-in slide-in-from-bottom-2 duration-700" key={quoteIndex}>{QUOTES[quoteIndex]}</span><Quote className="w-5 h-5 text-slate-500" /></div></footer>
+      </div>
+    );
+  }
+
+  if (mode === 'student_kiosk') {
+    const statuses = getAllClassStatuses();
+    const schoolStatus = getGlobalSchoolStatus();
+    return (
+      <div className="h-screen w-screen bg-blue-950 text-white overflow-hidden flex flex-col">
+        <header className="bg-blue-900 p-4 flex justify-between items-center shadow-2xl z-10">
+           <div className="flex items-center gap-6"><div className="w-20 h-20 rounded-full bg-white/10 flex items-center justify-center border-2 border-white/20"><School className="w-12 h-12 text-yellow-400" /></div><div className="flex flex-col"><div className="text-5xl font-black tracking-tighter text-white uppercase drop-shadow-md">{schoolStatus.text}</div>{schoolStatus.timeLeft !== undefined && (<div className="text-2xl text-yellow-300 font-mono font-bold flex items-center gap-3"><Bell className="w-6 h-6 animate-bounce" />{schoolStatus.subText} <span className="bg-black/30 px-3 rounded ml-2">{Math.floor(schoolStatus.timeLeft / 60)}:{String(Math.floor(schoolStatus.timeLeft % 60)).padStart(2, '0')}</span></div>)}</div></div>
+           <div className="text-right flex items-center gap-8"><div className="flex flex-col items-end"><span className="text-7xl font-mono font-bold text-white leading-none">{timeString(now)}</span><span className="text-xl text-blue-200 mt-2">{currentDayName}</span></div><div className="flex flex-col gap-2"><button onClick={toggleFullscreen} className="p-2 bg-blue-800 rounded hover:bg-blue-700"><Maximize/></button><button onClick={() => setMode('app')} className="p-2 bg-red-600 rounded text-xs font-bold">ÇIK</button></div></div>
+        </header>
+        <div className="flex-1 p-6 overflow-hidden">{currentDayIndex > 0 && currentDayIndex < 6 ? (<div className="grid grid-cols-4 lg:grid-cols-5 gap-6 h-full content-start">{statuses.map(status => { const isLesson = status.status === 'lesson'; const isBreak = status.status === 'break'; return (<div key={status.id} className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10 flex flex-col items-center justify-between text-center shadow-lg relative overflow-hidden min-h-[160px]">{isLesson && <div className="absolute top-0 left-0 w-2 h-full bg-green-500"></div>}{isBreak && <div className="absolute top-0 left-0 w-2 h-full bg-yellow-500"></div>}<div className="text-3xl font-black text-white/90">{status.id}</div><div className="flex-1 flex flex-col justify-center items-center w-full my-2">{isLesson ? (<><div className="text-xl md:text-2xl font-bold text-white leading-tight break-words w-full px-1 mb-1">{status.lesson}</div><div className="text-xs md:text-sm text-blue-200 font-medium truncate w-full px-2">{status.teacher}</div></>) : isBreak ? (<><div className="text-xs text-yellow-300 uppercase font-bold mb-1">SONRAKİ DERS</div><div className="text-xl font-bold text-white leading-tight break-words w-full px-1">{status.nextLesson}</div></>) : (<div className="text-slate-400 font-bold">DERS YOK</div>)}</div>{isLesson && (<div className="text-[10px] bg-green-500/20 text-green-300 px-2 py-0.5 rounded-full font-bold animate-pulse">DERS İŞLENİYOR</div>)}{isBreak && (<div className="text-[10px] bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded-full font-bold">{status.isLunch ? 'ÖĞLE ARASI' : 'TENEFFÜS'}</div>)}</div>); })}</div>) : (<div className="h-full flex items-center justify-center flex-col text-blue-300"><School className="w-32 h-32 mb-6 opacity-50" /><div className="text-4xl font-bold">OKUL TATİL</div><p className="text-xl mt-4">İyi hafta sonları!</p></div>)}</div>
+        <footer className="bg-blue-900 border-t border-blue-800 p-3 shrink-0"><div className="flex items-center justify-center gap-3 text-blue-200"><Quote className="w-5 h-5 text-blue-400 rotate-180" /><span className="text-lg font-medium italic text-center animate-in fade-in slide-in-from-bottom-2 duration-700" key={studentQuoteIndex}>{STUDENT_QUOTES[studentQuoteIndex]}</span><Quote className="w-5 h-5 text-blue-400" /></div></footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col">
+      <div className="bg-slate-800 text-white px-4 py-2 flex justify-between items-center text-xs"><div className="flex gap-4"><span className="text-slate-400 font-bold">EKRAN MODLARI:</span><button onClick={() => setMode('teacher_kiosk')} className="hover:text-blue-300 flex items-center gap-1"><Monitor className="w-3 h-3"/> Öğretmenler Odası</button><button onClick={() => setMode('student_kiosk')} className="hover:text-blue-300 flex items-center gap-1"><Monitor className="w-3 h-3"/> Öğrenci Koridoru</button></div><div className="text-slate-500 hidden sm:block">F11 ile tam ekran yapabilirsiniz</div></div>
+      <header className="bg-blue-900 text-white p-4 shadow-lg sticky top-0 z-10"><div className="max-w-4xl mx-auto flex justify-between items-center"><div className="flex items-center gap-3 cursor-pointer" onClick={() => { setView('classes'); setSelectedClass(null); }}><School className="w-8 h-8 text-yellow-400" /><div><h1 className="text-xl font-bold leading-none">Sümer Fen Lisesi</h1><p className="text-sm font-cursive text-blue-200 mt-1 italic tracking-wide" style={{ fontFamily: 'Brush Script MT, cursive' }}>"Geleceğe iz bırakmak için"</p></div></div><div className="text-right"><div className="text-2xl font-mono font-bold">{timeString(now)}</div><div className="text-xs text-blue-200">{currentDayName}</div></div></div></header>
+      <main className="flex-1 max-w-4xl mx-auto w-full p-4">
+        <div className="flex gap-2 mb-6 bg-white p-1 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <button onClick={() => setView('classes')} className={`flex-1 min-w-[100px] py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${view === 'classes' ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>Sınıflar</button>
+          <button onClick={() => setView('schedule')} className={`flex-1 min-w-[100px] py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${view === 'schedule' ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>{selectedClass ? selectedClass : 'Ders Programı'}</button>
+          <button onClick={() => setView('teachers')} className={`flex-1 min-w-[100px] py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${view === 'teachers' || view === 'teacher_schedule' ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>{view === 'teacher_schedule' && selectedTeacher ? formatTeacherName(selectedTeacher).split(' ')[0] : 'Öğretmenler'}</button>
+          <button onClick={() => setView('duty')} className={`flex-1 min-w-[100px] py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${view === 'duty' ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}><Shield className="w-4 h-4"/> Nöbetçiler</button>
+          <button onClick={() => setView('dining')} className={`flex-1 min-w-[100px] py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${view === 'dining' ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}><Utensils className="w-4 h-4"/> Yemek</button>
+          <button onClick={() => setView('history')} className={`flex-1 min-w-[100px] py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap flex items-center justify-center gap-1 ${view === 'history' ? 'bg-blue-100 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}><ScrollText className="w-4 h-4"/> Tarihte Bugün</button>
+        </div>
+        
+        {/* ... (Modal Bileşenleri) */}
+
+        {view === 'duty' && (
+             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                 {/* ... (Nöbetçi Ekranı Kodları) */}
+                 <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+                     <div className="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center">
+                         <h3 className="font-bold text-slate-700 flex items-center gap-2"><Shield className="w-5 h-5 text-red-600" />{selectedDay || currentDayName} Günü Nöbetçi Öğretmenleri</h3>
+                         <div className="flex overflow-x-auto gap-2">
+                            {WEEKDAYS.map(day => (
+                                <button key={day} onClick={() => setSelectedDay(day)} className={`px-3 py-1 rounded text-xs font-bold whitespace-nowrap transition-colors ${selectedDay === day ? 'bg-red-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}`}>{day}</button>
+                            ))}
+                         </div>
+                     </div>
+                     <div className="p-4">
+                        {DUTY_SCHEDULE[selectedDay || currentDayName] ? (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {DUTY_SCHEDULE[selectedDay || currentDayName].map((dutyInfo, idx) => {
+                                    const teacherName = dutyInfo.name;
+                                    const emptyPeriods = getEmptyPeriods(teacherName, selectedDay || currentDayName);
+                                    return (
+                                        <div key={idx} className="border border-slate-200 rounded-lg p-4 hover:border-red-300 transition-all bg-white shadow-sm">
+                                            <div className="flex items-center gap-3 mb-3 border-b border-slate-100 pb-2">
+                                                <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-700 font-bold text-xs">{teacherName.substring(0,2)}</div>
+                                                <div>
+                                                    <div className="font-bold text-slate-800">{teacherName}</div>
+                                                    <div className="text-xs text-slate-500">{TEACHER_DETAILS[teacherName]?.branch || 'Öğretmen'}</div>
+                                                </div>
+                                                <div className="ml-auto flex items-center gap-1 text-xs font-bold bg-slate-100 px-2 py-1 rounded text-slate-600"><MapPin className="w-3 h-3 text-red-500"/> {dutyInfo.place}</div>
+                                            </div>
+                                            <div>
+                                                <div className="text-xs font-semibold text-slate-400 uppercase mb-2 flex items-center gap-1"><Coffee className="w-3 h-3"/> Boş Ders Saatleri</div>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {emptyPeriods.length > 0 ? (
+                                                        emptyPeriods.map(period => (
+                                                            <span key={period} className="px-2 py-1 bg-green-100 text-green-700 text-xs font-bold rounded border border-green-200">{period}. Ders</span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400 italic">Bugün hiç boş dersi yok.</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="text-center py-10 text-slate-400">Bu gün için nöbetçi kaydı bulunamadı.</div>
+                        )}
+                     </div>
+                 </div>
+             </div>
+        )}
+
+        {view === 'dining' && (
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 w-full flex justify-center pb-8">
+                {/* ... (Yemek Menüsü Kodları - Aynı) */}
+                <div className="w-full bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col relative z-10">
+                    {/* ... (İçerik) ... */}
+                    <div className="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center text-slate-700 relative overflow-hidden rounded-t-2xl">
+                        <div className="relative z-10 flex items-center gap-3">
+                            <div className="bg-white p-2 rounded-full border border-slate-200 shadow-sm">
+                                <Utensils className="w-5 h-5 text-orange-500" />
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-bold text-slate-800">Yemek Menüsü</h1>
+                                <p className="text-slate-500 text-xs font-medium">{formatDateLong(diningDate)}</p>
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={() => changeDiningDay(-1)} className="p-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg transition-colors">
+                                <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button onClick={goToToday} className="px-3 py-2 bg-blue-50 text-blue-700 border border-blue-100 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors">Bugün</button>
+                            <button onClick={() => changeDiningDay(1)} className="p-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg transition-colors">
+                                <ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+                    {/* ... (Gövde) ... */}
+                    <div className="p-6">
+                        {/* ... (Butonlar ve Kartlar - Aynen kalacak) ... */}
+                        <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+                            <button onClick={() => setDiningMeal('breakfast')} className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-3 rounded-xl border transition-all ${diningMeal === 'breakfast' ? 'bg-orange-50 border-orange-200 text-orange-700 shadow-sm ring-1 ring-orange-200' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
+                                <Sunrise className="w-4 h-4" />
+                                <span className="text-sm font-bold">Kahvaltı</span>
+                            </button>
+                            <button onClick={() => setDiningMeal('lunch')} className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-3 rounded-xl border transition-all ${diningMeal === 'lunch' ? 'bg-orange-50 border-orange-200 text-orange-700 shadow-sm ring-1 ring-orange-200' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
+                                <Sun className="w-4 h-4" />
+                                <span className="text-sm font-bold">Öğle</span>
+                            </button>
+                            <button onClick={() => setDiningMeal('dinner')} className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-3 rounded-xl border transition-all ${diningMeal === 'dinner' ? 'bg-orange-50 border-orange-200 text-orange-700 shadow-sm ring-1 ring-orange-200' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
+                                <Moon className="w-4 h-4" />
+                                <span className="text-sm font-bold">Akşam</span>
+                            </button>
+                            <button onClick={() => setDiningMeal('snack')} className={`flex-1 min-w-[100px] flex items-center justify-center gap-2 py-3 rounded-xl border transition-all ${diningMeal === 'snack' ? 'bg-orange-50 border-orange-200 text-orange-700 shadow-sm ring-1 ring-orange-200' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
+                                <Cookie className="w-4 h-4" />
+                                <span className="text-sm font-bold">Ara</span>
+                            </button>
+                        </div>
+                         {currentMenu && currentMenu[diningMeal] ? (
+                            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                {/* ... (İçerik) ... */}
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-slate-800 font-bold text-xl flex items-center gap-2">
+                                        {diningMeal === 'breakfast' && <Sunrise className="w-6 h-6 text-orange-500" />}
+                                        {diningMeal === 'lunch' && <Sun className="w-6 h-6 text-orange-500" />}
+                                        {diningMeal === 'dinner' && <Moon className="w-6 h-6 text-orange-500" />}
+                                        {diningMeal === 'snack' && <Cookie className="w-6 h-6 text-orange-500" />}
+                                        {diningMeal === 'lunch' ? 'Öğle Yemeği' : diningMeal === 'dinner' ? 'Akşam Yemeği' : diningMeal === 'breakfast' ? 'Sabah Kahvaltısı' : 'Ara Öğün'}
+                                    </h2>
+                                    <span className="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Afiyet Olsun</span>
+                                </div>
+                                {typeof currentMenu[diningMeal] === 'string' ? (
+                                    <div className="bg-slate-50 p-8 rounded-2xl border border-slate-200 text-center flex flex-col items-center justify-center min-h-[160px]">
+                                        <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center text-orange-500 mb-4 shadow-sm border border-slate-100">
+                                            {diningMeal === 'breakfast' ? <Coffee className="w-8 h-8" /> : <Cookie className="w-8 h-8" />}
+                                        </div>
+                                        <h3 className="text-slate-700 font-medium text-lg leading-relaxed">{currentMenu[diningMeal]}</h3>
+                                    </div>
+                                ) : (
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div className="flex items-center p-4 bg-white rounded-xl border border-slate-200 shadow-sm transition-all hover:border-orange-200 hover:shadow-md group">
+                                            <div className="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center text-orange-600 mr-4 shrink-0 group-hover:bg-orange-100 transition-colors">
+                                                <Soup className="w-6 h-6" />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Başlangıç</p>
+                                                <h3 className="text-slate-800 font-bold text-base leading-tight">{currentMenu[diningMeal].i1}</h3>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center p-4 bg-gradient-to-br from-orange-50 to-white rounded-xl border border-orange-200 shadow-sm relative overflow-hidden group">
+                                            <div className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center text-white mr-4 shrink-0 shadow-lg shadow-orange-200">
+                                                <Utensils className="w-6 h-6" />
+                                            </div>
+                                            <div className="flex-1 relative z-10">
+                                                <p className="text-[10px] text-orange-600 font-bold uppercase tracking-wider mb-0.5">Ana Yemek</p>
+                                                <h3 className="text-slate-900 font-black text-lg leading-tight">{currentMenu[diningMeal].i2}</h3>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center p-4 bg-white rounded-xl border border-slate-200 shadow-sm transition-all hover:border-blue-200 hover:shadow-md group">
+                                            <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 mr-4 shrink-0 group-hover:bg-blue-100 transition-colors">
+                                                <Wheat className="w-6 h-6" />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Yardımcı</p>
+                                                <h3 className="text-slate-800 font-bold text-base leading-tight">{currentMenu[diningMeal].i3}</h3>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center p-4 bg-white rounded-xl border border-slate-200 shadow-sm transition-all hover:border-purple-200 hover:shadow-md group">
+                                            <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 mr-4 shrink-0 group-hover:bg-purple-100 transition-colors">
+                                                <Cookie className="w-6 h-6" />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Ekstra</p>
+                                                <h3 className="text-slate-800 font-bold text-base leading-tight">{currentMenu[diningMeal].i4}</h3>
+                                            </div>
+                                        </div>
+                                        {currentMenu[diningMeal].cal && (
+                                            <div className="sm:col-span-2 mt-2 bg-slate-800 rounded-xl p-4 text-white flex justify-between items-center shadow-lg">
+                                                <div className="flex flex-col">
+                                                    <span className="text-slate-400 text-xs font-bold uppercase tracking-wide">Toplam Enerji</span>
+                                                    <span className="text-[10px] text-slate-500">Tahmini değerdir</span>
+                                                </div>
+                                                <div className="flex items-end gap-1">
+                                                    <Flame className="w-5 h-5 text-orange-500 mb-1 animate-pulse" />
+                                                    <span className="text-2xl font-black tracking-tight">{currentMenu[diningMeal].cal}</span>
+                                                    <span className="text-sm font-medium text-slate-400 mb-1">kcal</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-center justify-center py-16 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                                <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm border border-slate-200">
+                                    <CalendarX className="w-8 h-8 text-slate-400" />
+                                </div>
+                                <h3 className="text-lg font-bold text-slate-700">Bu Öğün İçin Kayıt Yok</h3>
+                                <p className="text-slate-500 mt-1 text-sm max-w-[200px]">Bugün hafta sonu olabilir veya liste henüz güncellenmedi.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        )}
+
+        {view === 'history' && (
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 w-full flex justify-center pb-8">
+                 {/* ... (Tarihçe Kodları - Aynı) ... */}
+                 <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative z-10">
+                    <div className="bg-red-50 p-6 border-b border-red-200 flex justify-between items-center">
+                        <div className="flex items-center gap-4">
+                            <div className="bg-white p-3 rounded-full border border-red-200 shadow-sm text-red-600">
+                                <History className="w-8 h-8" />
+                            </div>
+                            <div>
+                                <h1 className="text-2xl font-bold text-red-900">Tarihte Bugün</h1>
+                                <p className="text-red-700 text-sm font-medium opacity-80">Türk ve İslam Tarihinden Yapraklar</p>
+                            </div>
+                        </div>
+                        <div className="hidden sm:block text-right">
+                             <div className="bg-white/50 px-3 py-1 rounded text-red-800 text-xs font-bold border border-red-100">
+                                 {now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}
+                             </div>
+                        </div>
+                    </div>
+                    
+                    <div className="p-8 bg-slate-50/50 min-h-[400px]">
+                        {isHistoryLoading ? (
+                            <div className="flex flex-col items-center justify-center h-full py-12 gap-6 text-slate-400">
+                                <div className="relative">
+                                    <div className="w-16 h-16 border-4 border-slate-200 border-t-red-500 rounded-full animate-spin"></div>
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <Clock className="w-6 h-6 text-red-500 animate-pulse" />
+                                    </div>
+                                </div>
+                                <p className="text-sm font-medium animate-pulse">Tarihin tozlu sayfaları karıştırılıyor...</p>
+                            </div>
+                        ) : (
+                            historyContent ? (
+                                <div className="space-y-8 relative">
+                                    {/* Timeline çizgisini sol tarafa ekle */}
+                                    <div className="absolute left-[19px] top-4 bottom-4 w-0.5 bg-gradient-to-b from-red-200 via-red-300 to-transparent"></div>
+                                    
+                                    {historyContent.split('\n').filter(line => line.includes('|')).map((line, idx) => {
+                                        const [year, title, desc] = line.split('|');
+                                        return (
+                                            <div key={idx} className="relative pl-12 group animate-in slide-in-from-left-4 duration-500" style={{ animationDelay: `${idx * 150}ms` }}>
+                                                {/* Yıl Balonu */}
+                                                <div className="absolute left-0 top-1 w-10 h-10 rounded-full bg-white border-4 border-red-100 flex items-center justify-center shadow-sm z-10 group-hover:border-red-500 group-hover:scale-110 transition-all duration-300">
+                                                    <Star className="w-4 h-4 text-red-500 fill-red-500" />
+                                                </div>
+                                                
+                                                {/* İçerik Kartı */}
+                                                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group-hover:border-red-200 relative">
+                                                    <div className="absolute -left-2 top-4 w-4 h-4 bg-white border-l border-b border-slate-200 transform rotate-45 group-hover:border-red-200 transition-colors"></div>
+                                                    
+                                                    <div className="flex items-baseline gap-3 mb-2">
+                                                        <span className="text-2xl font-black text-red-600/20 leading-none absolute right-4 top-4 select-none">{year}</span>
+                                                        <span className="inline-block px-2 py-0.5 bg-red-100 text-red-700 text-xs font-bold rounded">{year}</span>
+                                                        <h3 className="text-lg font-bold text-slate-800">{title}</h3>
+                                                    </div>
+                                                    <p className="text-slate-600 text-sm leading-relaxed">{desc}</p>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    
+                                    {/* Eğer formatlı veri gelmezse düz metin göster */}
+                                    {!historyContent.includes('|') && (
+                                         <div className="bg-white p-6 rounded-xl border border-red-100 shadow-sm">
+                                            <div className="prose prose-sm prose-red max-w-none text-slate-700 whitespace-pre-wrap leading-relaxed">
+                                                {historyContent}
+                                            </div>
+                                         </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="text-center py-12 flex flex-col items-center">
+                                    <div className="bg-slate-100 p-4 rounded-full mb-3">
+                                        <ScrollText className="w-8 h-8 text-slate-400" />
+                                    </div>
+                                    <p className="text-slate-500 font-medium">Bugün için tarih kaydı bulunamadı.</p>
+                                    <button onClick={handleFetchHistory} className="mt-4 text-red-600 text-sm font-bold hover:underline">Tekrar Dene</button>
+                                </div>
+                            )
+                        )}
+                    </div>
+                </div>
+            </div>
+        )}
+
+        {view === 'classes' && (<div className="grid grid-cols-2 md:grid-cols-4 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">{Object.keys(SCHEDULE_DATA).map(cls => (<button key={cls} onClick={() => handleClassClick(cls)} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md hover:border-blue-400 hover:bg-blue-50 transition-all group text-left"><div className="text-2xl font-bold text-slate-800 mb-1 group-hover:text-blue-700">{cls}</div><div className="text-xs text-slate-500 flex items-center gap-1"><Users className="w-3 h-3" /><span className="truncate">{formatTeacherName(SCHEDULE_DATA[cls].teacher)}</span></div><div className="mt-4 flex justify-between items-center"><span className="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-slate-600 group-hover:bg-white">Programı Gör</span><ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600" /></div></button>))}</div>)}
+        {view === 'schedule' && (
+            selectedClass ? (
+                <div className="animate-in fade-in zoom-in-95 duration-300 space-y-6">
+                    <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-10 -mt-10"></div>
+                    <div className="flex justify-between items-start mb-6"><div><h2 className="text-3xl font-bold">{selectedClass}</h2><p className="text-blue-100 text-sm opacity-90">Sınıf Öğretmeni: {formatTeacherName(SCHEDULE_DATA[selectedClass].teacher)}</p></div><div className="text-right"><div className="text-xs text-blue-200 uppercase tracking-wider font-semibold">Şu An</div><div className="text-lg font-medium">Durum</div></div></div>
+                    {(() => {
+                        const status = getCurrentStatus(selectedClass);
+                        if (status.type === 'lesson') return (<div><div className="flex items-center gap-2 mb-2"><span className="px-2 py-0.5 bg-green-400/20 text-green-200 rounded text-xs font-bold uppercase tracking-wider border border-green-400/30">Ders İşleniyor</span><span className="text-xs text-blue-200">{status.period}. Ders</span></div><div className="text-4xl font-bold mb-1">{status.name}</div><div className="flex items-center gap-2 text-blue-100 mt-4"><Clock className="w-5 h-5 animate-pulse text-yellow-400" /><span className="text-lg">Dersten çıkışa <span className="font-bold text-white">{status.timeLeft} dk</span> kaldı</span></div></div>);
+                        else if (status.type === 'break') return (<div><div className="flex items-center gap-2 mb-2"><span className="px-2 py-0.5 bg-yellow-400/20 text-yellow-200 rounded text-xs font-bold uppercase tracking-wider border border-yellow-400/30">Tenefüs</span></div><div className="text-4xl font-bold mb-1">Mola Zamanı</div><p className="text-blue-200 mb-4">Sonraki ders: {status.nextLesson}</p><div className="flex items-center gap-2 text-blue-100"><Clock className="w-5 h-5" /><span className="text-lg">Derse <span className="font-bold text-white">{status.timeLeft} dk</span> kaldı</span></div></div>);
+                        else return (<div className="flex flex-col justify-center h-24"><div className="text-2xl font-semibold opacity-90">{status.type === 'before_school' ? 'Okul Başlamadı' : (status.type === 'weekend' ? 'Hafta Sonu' : 'Okul bitti')}</div></div>);
+                    })()}
+                    </div>
+                    <div className="flex overflow-x-auto gap-2 pb-2">{WEEKDAYS.map(day => (<button key={day} onClick={() => setSelectedDay(day)} className={`px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-colors ${selectedDay === day ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}>{day}</button>))}</div>
+                    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"><div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center"><h3 className="font-bold text-slate-700 flex items-center gap-2"><Calendar className="w-5 h-5 text-blue-600" />{selectedDay} Programı</h3>{isSelectedDayFriday && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded font-medium">Cuma Saatleri</span>}</div><div className="divide-y divide-slate-100">{selectedTimings.map((time, idx) => { const lessonName = SCHEDULE_DATA[selectedClass].schedule[selectedDay][idx]; const countdown = getLessonCountdown(time.start, time.end, selectedDay); const rawLessonName = lessonName ? lessonName.split('(')[0].trim() : ''; return (<div key={idx} className={`p-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-slate-50 transition-colors`}><div className="flex items-center gap-4 min-w-[120px]"><div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-sm">{idx + 1}</div><div className="text-xs font-mono text-slate-500"><div className="font-bold">{time.start}</div><div className="opacity-70">{time.end}</div></div></div><div className="flex-1"><div className="font-bold text-lg text-slate-800">{rawLessonName ? formatLessonName(rawLessonName) : 'Boş'}</div><div className="text-sm text-slate-500">{lessonName && lessonName.includes('(') ? formatTeacherName(lessonName.match(/\((.*?)\)/)[1]) : '-'}</div></div><div className="sm:text-right"><span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-current/10 ${countdown.color}`}><Timer className="w-3 h-3" />{countdown.text}</span></div><div className="ml-2 flex items-center justify-center">{lessonName && <button onClick={() => handleAILessonPlan(lessonName, selectedClass)} className="p-1 rounded-full text-indigo-500 hover:bg-indigo-100 transition-colors" title="AI Fikir Al"><Sparkles className="w-4 h-4" /></button>}</div></div>); })}</div></div>
+                </div>
+            ) : (
+                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center gap-3 text-blue-800">
+                        <div className="bg-blue-100 p-2 rounded-full"><BookOpen className="w-5 h-5"/></div>
+                        <div>
+                            <h2 className="font-bold text-sm">Lütfen Bir Sınıf Seçiniz</h2>
+                            <p className="text-xs opacity-80">Ders programını görüntülemek için aşağıdan sınıf seçimi yapabilirsiniz.</p>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{Object.keys(SCHEDULE_DATA).map(cls => (<button key={cls} onClick={() => handleClassClick(cls)} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md hover:border-blue-400 hover:bg-blue-50 transition-all group text-left"><div className="text-2xl font-bold text-slate-800 mb-1 group-hover:text-blue-700">{cls}</div><div className="text-xs text-slate-500 flex items-center gap-1"><Users className="w-3 h-3" /><span className="truncate">{formatTeacherName(SCHEDULE_DATA[cls].teacher)}</span></div><div className="mt-4 flex justify-between items-center"><span className="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-slate-600 group-hover:bg-white">Programı Gör</span><ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600" /></div></button>))}</div>
+                </div>
+            )
+        )}
+
+        {view === 'teachers' && (
+          <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-6">
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-slate-700 flex items-center gap-2">
+                        <Users className="w-5 h-5" /> Öğretmen Kadrosu (Zümreler)
+                    </h2>
+                    <span className="bg-slate-200 text-slate-600 text-xs font-bold px-2 py-1 rounded-full">{getAllTeachers.length}</span>
+                </div>
+                <div className="p-4 space-y-6">
+                    {Object.entries(groupTeachersByBranch(getAllTeachers)).map(([branch, teachers]) => {
+                        const colorClass = BRANCH_COLORS[branch] || "bg-gray-50 border-gray-200 text-gray-800 icon-gray-600";
+                        const [bgColor, borderColor, textColor, iconColor] = colorClass.split(' ');
+                        
+                        return (
+                            <div key={branch} className="space-y-3">
+                                <h3 className={`text-sm font-bold uppercase tracking-wider flex items-center gap-2 ${textColor.replace('800', '600')}`}>
+                                    <div className={`w-2 h-2 rounded-full ${bgColor.replace('50', '400')}`}></div>
+                                    {branch}
+                                </h3>
+                                <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                                    {teachers.map((teacher, idx) => {
+                                        const status = getTeacherCurrentStatusText(teacher);
+                                        return (
+                                            <button 
+                                                key={idx} 
+                                                onClick={() => handleTeacherClick(teacher)} 
+                                                className={`flex items-start gap-3 p-3 rounded-lg border shadow-sm hover:shadow-md transition-all text-left group ${bgColor} ${borderColor}`}
+                                            >
+                                                <div className={`w-10 h-10 rounded-full bg-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm ${textColor}`}>
+                                                    {teacher.substring(0,2)}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className={`font-semibold text-sm truncate ${textColor}`}>{formatTeacherName(teacher)}</div>
+                                                    
+                                                    {/* Add TeacherRoleBadge here */}
+                                                    <div className="mt-1">
+                                                        <TeacherRoleBadge name={teacher} />
+                                                    </div>
+
+                                                    <div className="flex items-center gap-1.5 mt-1">
+                                                        <div className={`w-1.5 h-1.5 rounded-full ${status.status === 'lesson' ? 'bg-green-500 animate-pulse' : status.status === 'break' ? 'bg-yellow-500' : 'bg-slate-300'}`}></div>
+                                                        <span className="text-[10px] font-medium text-slate-600 truncate opacity-80">{status.text}</span>
+                                                    </div>
+                                                </div>
+                                                <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-50 transition-opacity ${textColor}`} />
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+          </div>
+        )}
+
+        {view === 'teacher_schedule' && selectedTeacher && (
+           <div className="animate-in fade-in slide-in-from-right-8 duration-300">
+             <div className="flex items-center gap-3 mb-6"><button onClick={() => setView('teachers')} className="p-2 rounded-full bg-white shadow border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowLeft className="w-5 h-5" /></button><div><h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2"><GraduationCap className="w-8 h-8 text-blue-600" />{formatTeacherName(selectedTeacher)}</h2><div className="flex items-center gap-2 mt-1"><TeacherRoleBadge name={formatTeacherName(selectedTeacher)} /></div></div></div>
+             <div className="flex overflow-x-auto gap-2 pb-4">{WEEKDAYS.map(day => (<button key={day} onClick={() => setSelectedDay(day)} className={`px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-colors ${selectedDay === day ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`}>{day}</button>))}</div>
+             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"><div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center"><h3 className="font-bold text-slate-700">{selectedDay} Dersleri</h3>{isSelectedDayFriday && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded font-medium">Cuma Saatleri</span>}</div><div className="divide-y divide-slate-100">{(() => { const dailySchedule = getTeacherDailySchedule(selectedTeacher, selectedDay); const hasLessons = dailySchedule.some(item => item !== null); if (!hasLessons) { return (<div className="p-12 text-center flex flex-col items-center text-slate-400"><Coffee className="w-12 h-12 mb-3 opacity-20" /><p className="font-medium">Bugün ders yok.</p><p className="text-xs mt-1">Öğretmenimiz bugün izinli veya boş günü.</p></div>); } return selectedTimings.map((time, idx) => { const slot = dailySchedule[idx]; return (<div key={idx} className={`p-4 flex items-center gap-4 ${slot ? 'bg-white' : 'bg-slate-50/50'}`}><div className="flex flex-col items-center min-w-[50px]"><span className="text-xs font-bold text-slate-400 mb-1">{idx + 1}. Ders</span><div className="text-[10px] font-mono text-slate-400">{time.start}</div><div className="text-[10px] font-mono text-slate-300">{time.end}</div></div><div className="flex-1">{slot ? (<div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-100"><div><div className="font-bold text-blue-900">{slot.lesson}</div><div className="text-xs text-blue-600 font-medium">Sınıf: {slot.class}</div></div><div className="h-8 w-8 rounded-full bg-blue-200 flex items-center justify-center text-blue-700"><Users className="w-4 h-4" /></div></div>) : (<div className="p-3 border border-dashed border-slate-200 rounded-lg text-slate-400 text-sm flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-slate-200"></div>Boş Ders</div>)}</div></div>); }); })()}</div></div>
+           </div>
+        )}
+      </main>
+      <footer className="bg-white border-t border-slate-200 py-4 text-center text-sm text-slate-500">
+        Tasarım <a href="https://www.youtube.com/results?search_query=Veysel+Akol" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-medium">Veysel AKOL</a>
+      </footer>
+    </div>
+  );
+}
